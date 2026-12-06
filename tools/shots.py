@@ -27,6 +27,5 @@ async def m():
       await pg.evaluate("window.scrollTo(0, document.querySelector('.bar').offsetTop)")
       await pg.click('.tile[data-id] > button'); await pg.wait_for_timeout(800)
     await site(1440, 900, 'docs/03-detail.jpg', sheet)
-    await site(390, 844, 'docs/04-mobile.jpg', None, 2)
     await b.close()
 asyncio.run(m())

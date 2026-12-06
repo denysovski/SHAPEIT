@@ -33,14 +33,9 @@ Liquid nodes, flowers, petals, sparks, asterisks, sunbursts, swirls, crosses, ta
 - 13 shapes per row on desktop, smooth infinite scroll with skeleton tiles, works on every screen
 - No framework, no cookies, no tracking
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/02-colour.jpg" alt="Swirl shapes with a white to lime gradient"></td>
-    <td width="50%"><img src="docs/03-detail.jpg" alt="The detail panel with copy, download and embed options"></td>
-  </tr>
-</table>
+<img src="docs/02-colour.jpg" alt="Swirl shapes with a white to lime gradient" width="100%">
 
-<p align="center"><img src="docs/04-mobile.jpg" alt="SHAPEIT on a phone" width="300"></p>
+<img src="docs/03-detail.jpg" alt="The detail panel with copy, download and embed options" width="100%">
 
 ## Run it
 
