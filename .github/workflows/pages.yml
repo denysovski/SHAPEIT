@@ -1,0 +1,60 @@
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax
+        run: node --check assets/app.js && node --check tools/generate.js
+      - name: Shape data
+        run: |
+          node --input-type=module -e "
+          import { SHAPES, CATS } from './assets/shapes.js';
+          if (SHAPES.length !== 500) throw new Error('expected 500 shapes, got ' + SHAPES.length);
+          const seen = new Set();
+          for (const s of SHAPES) {
+            if (!CATS[s.cat]) throw new Error('unknown category ' + s.cat);
+            if (!/^[MLHVCQAZ0-9 .,-]+$/.test(s.d)) throw new Error('unexpected characters in shape ' + s.id);
+            if (seen.has(s.d)) throw new Error('duplicate shape ' + s.id);
+            seen.add(s.d);
+          }
+          console.log(SHAPES.length + ' shapes in ' + Object.keys(CATS).length + ' categories');"
+      - name: No placeholders
+        run: "! grep -rniE 'lorem|example\\.com|TODO' index.html 404.html assets/app.js assets/app.css"
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the site
+        run: |
+          mkdir _site
+          cp -r index.html 404.html robots.txt sitemap.xml llms.txt LICENSE assets _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4

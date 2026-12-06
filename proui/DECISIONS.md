@@ -1,0 +1,14 @@
+# Decisions
+
+The request answered most of the intake. What was decided where it did not:
+
+- Kind and mode: a single page tool, mode "operate". One action: pick a shape, then copy or download it.
+- Style: MODERN SWISS on coal. Tokens from BrandIt dark (`#0e0e10`, `#17171a`, `#1d1d21`), lime `#b8ee43` as the only accent.
+- Type: Zalando Sans 500/600 for display, Host Grotesk 400/500 for the interface. Both OFL, self-hosted woff2.
+- Shapes: 500 original shapes made by `tools/generate.js` from a fixed seed, centred and scaled by `tools/bake.py`. Nothing copied or traced from other libraries; the reference pages were used for mood only.
+- Licence: shapes CC0, code MIT.
+- Effects: level 1. Hero lines rise on load, tiles rise as they appear, skeleton tiles while a batch loads, sheet slides in. All off with reduced motion.
+- Sound: none. Tracking: none, so no cookie banner.
+- Grid: 13 per row from 1400 px, then 11, 9, 7, 4 and 3 on the smallest phones.
+- Settings are remembered per browser in localStorage, validated on read.
+- Contrast: `proui/contrast.json`, all pairs pass WCAG 2.2 AA.

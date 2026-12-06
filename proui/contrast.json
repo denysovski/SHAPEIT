@@ -1,0 +1,15 @@
+{
+  "themes": {
+    "dark": { "bg": "#0e0e10", "surface": "#17171a", "soft": "#1d1d21", "text": "#f2f1ee", "muted": "#a3a19c", "dim": "#8a8884", "accent": "#b8ee43", "on-accent": "#10130a", "border": "#66666c", "focus": "#b8ee43" }
+  },
+  "pairs": [
+    { "name": "Body text", "fg": "text", "bg": "bg", "size": 16, "weight": 400 },
+    { "name": "Muted text", "fg": "muted", "bg": "bg", "size": 14, "weight": 400 },
+    { "name": "Muted on panel", "fg": "muted", "bg": "soft", "size": 12, "weight": 400 },
+    { "name": "Placeholder", "fg": "dim", "bg": "surface", "size": 14, "weight": 400 },
+    { "name": "Lime link", "fg": "accent", "bg": "bg", "size": 17, "weight": 400 },
+    { "name": "Primary button", "fg": "on-accent", "bg": "accent", "size": 15, "weight": 500 },
+    { "name": "Control border", "fg": "border", "bg": "surface", "use": "border" },
+    { "name": "Focus ring", "fg": "focus", "bg": "bg", "use": "focus" }
+  ]
+}

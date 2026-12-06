@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><body><svg id="m" width="100" height="100" viewBox="0 0 100 100"><path id="p"/></svg>
+<script type="module">
+import { SHAPES, CATS } from './generate.js';
+const N = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, A: 7, Z: 0 };
+const r = (v) => Math.round(v * 10) / 10;
+function transform(d, s, tx, ty) {
+  const t = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g); let out = '', i = 0;
+  while (i < t.length) {
+    const c = t[i++]; out += c; const n = N[c]; if (n === undefined) throw new Error('cmd ' + c);
+    if (!n) continue;
+    do {
+      const a = t.slice(i, i + n).map(Number); i += n; let b;
+      if (c === 'H') b = [a[0] * s + tx]; else if (c === 'V') b = [a[0] * s + ty];
+      else if (c === 'A') b = [a[0] * s, a[1] * s, a[2], a[3], a[4], a[5] * s + tx, a[6] * s + ty];
+      else b = a.map((v, k) => (k % 2 ? v * s + ty : v * s + tx));
+      out += b.map((v, k) => (c === 'A' && k >= 2 && k <= 4 ? v : r(v))).join(' ').replace(/ -/g, '-');
+      if (i < t.length && !/[A-Za-z]/.test(t[i])) out += ' ';
+    } while (i < t.length && !/[A-Za-z]/.test(t[i]));
+  }
+  return out;
+}
+const p = document.getElementById('p'), BOX = 88;
+const shapes = SHAPES.map((sh) => {
+  let d = sh.d;
+  for (let k = 0; k < 4; k++) { p.setAttribute('d', d); const b = p.getBBox(), s = BOX / Math.max(b.width, b.height); d = transform(d, s, 50 - (b.x + b.width / 2) * s, 50 - (b.y + b.height / 2) * s); }
+  d = d.replace(/(^|[^\d])0\./g, '$1.').replace(/-0\./g, '-.');
+  p.setAttribute('d', d); const c = p.getBBox();
+  return { id: sh.id, name: sh.name, cat: sh.cat, d, check: [r(c.x), r(c.y), r(c.width), r(c.height)] };
+});
+window.OUT = { CATS, shapes };
+</script>

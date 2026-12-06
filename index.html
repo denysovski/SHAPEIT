@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHAPEIT · 500 free shapes to copy, download and embed</title>
+<meta name="description" content="SHAPEIT is a free library of 500 original shapes: liquid nodes, flowers, stars, sunbursts, swirls, arrows, cubes and geometric marks. Recolour, add a gradient or padding, then copy the SVG, download SVG, PNG or JPG in any size, or embed it.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0e0e10">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://denysovski.github.io/SHAPEIT/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SHAPEIT · 500 free shapes">
+<meta property="og:description" content="Liquid nodes, flowers, stars, arrows, cubes and marks. Recolour, then copy, download or embed.">
+<meta property="og:url" content="https://denysovski.github.io/SHAPEIT/">
+<meta property="og:image" content="https://denysovski.github.io/SHAPEIT/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/zalando-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"SHAPEIT","url":"https://denysovski.github.io/SHAPEIT/","applicationCategory":"DesignApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"A free library of 500 original SVG shapes to recolour, copy, download and embed.","creator":{"@type":"Person","name":"denysovski","url":"https://github.com/denysovski"}}</script>
+<script type="module" src="assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#library">Skip to the shapes</a>
+<svg class="defs" aria-hidden="true" focusable="false"><defs><linearGradient id="sg" gradientUnits="objectBoundingBox"><stop offset="0" class="s0"/><stop offset="1" class="s1"/></linearGradient></defs></svg>
+
+<header class="top">
+  <a class="logo" href="./" aria-label="SHAPEIT, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="32" cy="32" r="18"/><circle cx="68" cy="68" r="18"/><path d="M39 25 75 61 61 75 25 39Z"/></svg><span>SHAPEIT</span></a>
+  <nav class="top-nav" aria-label="Main">
+    <a href="#library">Library</a>
+    <a href="#license">Licence</a>
+    <a href="https://github.com/denysovski/SHAPEIT" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1"><span class="ln"><span>Shapes for</span></span> <span class="ln"><span>the web<em>.</em></span></span></h1>
+    <div class="hero-side">
+      <p class="lead"><b data-count>500</b> original nodes, flowers, stars, arrows, cubes and marks. Recolour them, then copy the SVG, download any size or embed.</p>
+      <ul class="facts">
+        <li><b>SVG · PNG · JPG</b><span>64 to 4096 px</span></li>
+        <li><b>Free</b><span>CC0, no sign-up</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="bar" id="library" tabindex="-1">
+    <div class="chips" role="group" aria-label="Category" data-cats></div>
+    <div class="bar-right">
+      <label class="search"><span class="sr">Search shapes</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" placeholder="Search, e.g. star or 042" autocomplete="off" data-search></label>
+
+      <div class="dd" data-dd="colour">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="m-colour"><i class="dot" data-dot></i><span class="lbl">Colour</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg></button>
+        <div class="dd-panel" id="m-colour" hidden>
+          <div class="seg" role="group" aria-label="Fill">
+            <button type="button" aria-pressed="true" data-fill="solid">Solid</button>
+            <button type="button" aria-pressed="false" data-fill="gradient">Gradient</button>
+          </div>
+          <p class="mini">Presets</p>
+          <div class="swatches" data-swatches></div>
+          <div class="pickers">
+            <label>Colour <input type="color" value="#f2f1ee" data-c1></label>
+            <label data-c2wrap hidden>To <input type="color" value="#b8ee43" data-c2></label>
+          </div>
+          <label class="range" data-anglewrap hidden><span>Angle</span><input type="range" min="0" max="360" step="15" value="135" data-angle><output data-angleout>135°</output></label>
+        </div>
+      </div>
+
+      <div class="dd" data-dd="pad">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="m-pad"><span class="lbl">Padding</span> <b data-padout>8%</b><svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg></button>
+        <div class="dd-panel" id="m-pad" hidden>
+          <label class="range"><span>Padding</span><input type="range" min="0" max="30" step="1" value="8" data-pad><output data-padout2>8%</output></label>
+          <div class="seg" role="group" aria-label="Padding presets">
+            <button type="button" data-padset="0">0</button><button type="button" data-padset="8">S</button><button type="button" data-padset="16">M</button><button type="button" data-padset="25">L</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dd" data-dd="bg">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="m-bg"><i class="dot bgdot" data-bgdot></i><span class="lbl">Background</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg></button>
+        <div class="dd-panel" id="m-bg" hidden>
+          <div class="seg wrap" role="group" aria-label="Background">
+            <button type="button" aria-pressed="true" data-bg="none">None</button>
+            <button type="button" aria-pressed="false" data-bg="#0e0e10">Coal</button>
+            <button type="button" aria-pressed="false" data-bg="#ffffff">White</button>
+            <button type="button" aria-pressed="false" data-bg="#b8ee43">Lime</button>
+          </div>
+          <label class="pickers one">Custom <input type="color" value="#1d1d21" data-bgc></label>
+          <label class="range"><span>Corners</span><input type="range" min="0" max="50" step="2" value="0" data-radius><output data-radiusout>0%</output></label>
+        </div>
+      </div>
+
+      <button class="reset" type="button" data-reset aria-label="Reset colour, padding and background"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
+    </div>
+  </div>
+
+  <section class="lib" aria-label="Shapes">
+    <p class="count" aria-live="polite" data-status></p>
+    <ul class="grid" data-grid></ul>
+    <p class="empty" data-empty hidden>No shape matches. Try “star”, “cube” or a number.</p>
+    <div class="sentinel" data-sentinel aria-hidden="true"></div>
+  </section>
+
+  <section class="license" id="license" aria-labelledby="h-lic">
+    <h2 id="h-lic">Use them anywhere.</h2>
+    <div class="lic-cols">
+      <p>Every shape is original, generated for SHAPEIT and released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>. Use them in websites, apps, brands and print, commercial or not. No credit needed, though it is always welcome.</p>
+      <ul class="how">
+        <li><b>Copy</b><span>Hover a shape and copy its SVG, or open it for PNG.</span></li>
+        <li><b>Download</b><span>SVG, PNG or JPG, from 64 to 4096 px or any size you type.</span></li>
+        <li><b>Embed</b><span>Inline SVG, an img tag, a CSS background or a React component.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>SHAPEIT · a free shape library by <a href="https://github.com/denysovski" rel="noopener">denysovski</a></span>
+  <span>Built with ProUI · No cookies, no tracking</span>
+</footer>
+
+<dialog class="sheet" aria-labelledby="sh-title" data-sheet>
+  <div class="sheet-in">
+    <header class="sh-head">
+      <div><p class="mini" data-shcat>Grid</p><h2 id="sh-title" data-shname>Node 001</h2></div>
+      <div class="sh-nav">
+        <button type="button" class="icon" data-prev aria-label="Previous shape"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" class="icon" data-next aria-label="Next shape"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+        <button type="button" class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </header>
+    <div class="sh-stage" data-stage></div>
+    <div class="sh-actions">
+      <button type="button" class="btn" data-copysvg>Copy SVG</button>
+      <button type="button" class="btn line" data-copypng>Copy PNG</button>
+    </div>
+    <fieldset class="sh-block">
+      <legend>Download</legend>
+      <div class="seg wrap" role="group" aria-label="Size" data-sizes></div>
+      <label class="custom"><span>Custom size</span><input type="number" min="16" max="8192" step="1" value="512" inputmode="numeric" data-size> <span>px</span></label>
+      <div class="sh-actions three">
+        <button type="button" class="btn line" data-dl="svg">SVG</button>
+        <button type="button" class="btn line" data-dl="png">PNG</button>
+        <button type="button" class="btn line" data-dl="jpg">JPG</button>
+      </div>
+    </fieldset>
+    <fieldset class="sh-block">
+      <legend>Embed</legend>
+      <div class="tabs" role="tablist" aria-label="Embed format" data-tabs>
+        <button role="tab" type="button" aria-selected="true" data-tab="svg">Inline SVG</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="img">img tag</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="css">CSS</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="react">React</button>
+      </div>
+      <textarea class="code" readonly spellcheck="false" aria-label="Embed code" data-code></textarea>
+      <button type="button" class="btn line wide" data-copycode>Copy code</button>
+    </fieldset>
+  </div>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite" data-toast></div>
+<noscript><p class="nojs">SHAPEIT needs JavaScript to draw its shapes.</p></noscript>
+</body>
+</html>
