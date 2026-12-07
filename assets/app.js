@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=8';
+import { SHAPES, CATS } from './shapes.js?v=9';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -305,7 +305,7 @@ function close() {
   const t = $(`.tile[data-id="${current?.id}"] > button`);
   sheet.classList.add('closing');
   const done = () => { sheet.classList.remove('closing'); sheet.close(); lenis?.start(); };
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? done() : setTimeout(done, 280);
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? done() : setTimeout(done, 190);
   current = null;
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
   t?.focus();
@@ -391,7 +391,14 @@ function flash(btn, word) {
   clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = old; btn.classList.remove('ok'); }, 1300);
 }
 const toastEl = $('[data-toast]'); let tt;
-function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 2200); }
+// the toast is a popover, so it sits in the top layer above the open sheet instead of behind its backdrop
+const canPop = typeof toastEl.showPopover === 'function';
+if (canPop) toastEl.setAttribute('popover', 'manual');
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.toggle('over-sheet', sheet.open);
+  if (canPop) { try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); toastEl.showPopover(); } catch { /* still shown below */ } }
+  else if (sheet.open && toastEl.parentElement !== sheet) sheet.append(toastEl);
+  setTimeout(() => toastEl.classList.add('show'), 16); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 2200); }
 
 /* ---------- routing ---------- */
 function fromHash() {

@@ -18,7 +18,7 @@
 /* no blinking text cursor when clicking text on the page (caret browsing); fields keep theirs */
 html { caret-color: transparent; }
 input, textarea, [contenteditable] { caret-color: var(--lime); }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 120px; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; scroll-padding-top: 120px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--ui); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 a { color: inherit; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -170,12 +170,14 @@ h2 { margin: 0; font: 600 clamp(32px, 5vw, 64px)/1 var(--display); letter-spacin
 /* detail sheet */
 .sheet { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(440px, 100vw); padding: 0; border: 0; border-left: 1px solid var(--line2); background: var(--soft); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: rgba(5,5,6,.55); backdrop-filter: blur(3px); }
-.sheet[open] { animation: slide .45s var(--sheet); }
-.sheet[open]::backdrop { animation: fade .3s ease; }
-@keyframes slide { from { transform: translateX(100%); } }
+.sheet[open] { animation: sheetin .26s var(--ease); }
+.sheet[open]::backdrop { animation: fade .26s ease; }
+@keyframes sheetin { from { opacity: 0; transform: translateX(24px); } }
 @keyframes fade { from { opacity: 0; } }
-.sheet.closing { animation: slideout .3s var(--sheet) forwards; }
-@keyframes slideout { to { transform: translateX(100%); } }
+.sheet.closing { animation: sheetout .2s ease-in forwards; }
+.sheet.closing::backdrop { animation: fadeout .2s ease-in forwards; }
+@keyframes sheetout { to { opacity: 0; transform: translateX(24px); } }
+@keyframes fadeout { to { opacity: 0; } }
 .sheet-in { padding: 20px; display: grid; gap: 16px; }
 .sh-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .sh-head h2 { font-size: 28px; }
@@ -210,7 +212,7 @@ h2 { margin: 0; font: 600 clamp(32px, 5vw, 64px)/1 var(--display); letter-spacin
 .code { width: 100%; height: 150px; resize: vertical; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: #d6d4cf; font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; word-break: break-all; }
 .code:focus { outline: none; border-color: var(--lime); } /* proui-ignore AX-06 the lime border marks focus instead */
 
-.toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 11px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; transition: opacity .25s, transform .35s var(--ease); }
+.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; overflow: visible; max-width: calc(100vw - 32px); z-index: 60; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 11px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; transition: opacity .25s, transform .35s var(--ease); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .nojs { padding: 24px var(--gut); color: var(--muted); }
 
@@ -234,8 +236,8 @@ h1 .ln:nth-child(2) > span { animation-delay: .08s; }
   .dd { position: static; }
   .dd-panel { left: var(--gut); right: var(--gut); top: calc(100% + 6px); width: auto; max-width: none; transform-origin: top; }
   .sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; height: auto; max-height: 92dvh; border-left: 0; border-top: 1px solid var(--line2); border-radius: 20px 20px 0 0; }
-  @keyframes slide { from { transform: translateY(100%); } }
-  @keyframes slideout { to { transform: translateY(100%); } }
+  @keyframes sheetin { from { opacity: 0; transform: translateY(32px); } }
+  @keyframes sheetout { to { opacity: 0; transform: translateY(32px); } }
   .sh-stage { aspect-ratio: auto; height: 34vh; }
   .how li { grid-template-columns: 1fr; gap: 2px; }
   .grid { gap: 6px; }
@@ -280,3 +282,5 @@ code { font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color
 .swatches { gap: 10px; }
 [data-solid] { display: grid; gap: 12px; }
 [data-solid] .pickers { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.toast.over-sheet { left: calc(100% - min(440px, 100vw) / 2); }
+@media (max-width: 640px) { .toast.over-sheet { left: 50%; bottom: auto; top: 16px; } }
