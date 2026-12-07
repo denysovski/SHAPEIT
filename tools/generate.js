@@ -644,8 +644,10 @@ function build() {
       const R = rng(seed++), s = gen(R);
       if (s.d === '' || (!s.d && (s.nodes.length < 2 || !s.edges.length))) continue;
       if (seen.has(cat + s.key)) continue;
-      seen.add(cat + s.key);
-      out.push({ cat, d: s.d ?? draw(s.nodes, s.edges, 0.4 + R() * 0.08) });
+      const d = s.d ?? draw(s.nodes, s.edges, 0.4 + R() * 0.08);
+      if (seen.has(d)) continue; // two settings that draw the very same path count once
+      seen.add(cat + s.key); seen.add(d);
+      out.push({ cat, d });
       made++;
     }
   }
