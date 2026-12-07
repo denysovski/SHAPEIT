@@ -176,10 +176,10 @@ $('[data-bgc]').addEventListener('input', (e) => set({ bg: e.target.value }));
 $('[data-radius]').addEventListener('input', (e) => set({ radius: +e.target.value }));
 $('[data-reset]').addEventListener('click', () => { gStop = 0; set(structuredClone(DEFAULT)); drawBar(); toast('Style reset'); });
 
-let raf;
+let raf, rt;
 function set(patch) {
   S = { ...S, ...patch }; store.set(S); syncUI();
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw);
+  cancelAnimationFrame(raf); clearTimeout(rt); raf = requestAnimationFrame(() => { clearTimeout(rt); redraw(); }); rt = setTimeout(() => { cancelAnimationFrame(raf); redraw(); }, 120);
 }
 function syncUI() {
   const grad = S.fill === 'gradient';
@@ -246,7 +246,9 @@ function more(first) {
     shown += next.length; loading = false;
     if (shown < list.length && near()) more();
   };
-  first ? requestAnimationFrame(swap) : setTimeout(swap, 220);
+  // a frame when the page is drawing, a timer as a fallback (background tabs pause frames)
+  let ran = false; const once = () => { if (!ran) { ran = true; swap(); } };
+  if (first) { requestAnimationFrame(once); setTimeout(once, 80); } else setTimeout(once, 220);
 }
 const sentinel = $('[data-sentinel]');
 const near = () => sentinel.getBoundingClientRect().top < innerHeight + 700;
