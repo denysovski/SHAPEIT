@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=6';
+import { SHAPES, CATS } from './shapes.js?v=7';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -18,6 +18,15 @@ try {
     lenis = new Lenis({ autoRaf: true, lerp: 0.11, smoothWheel: true, syncTouch: false, anchors: true, allowNestedScroll: true, prevent: (n) => !!n?.closest?.('.dd-panel, .sheet, textarea') });
   }
 } catch { lenis = null; }
+if (lenis) {
+  // grabbing the scrollbar while Lenis still glides: stop the glide, so the two never pull the page in turns
+  const stopGlide = () => { if (lenis.isScrolling === 'smooth') lenis.reset(); };
+  addEventListener('pointerdown', (e) => { if (e.clientX >= root.clientWidth || e.clientY >= root.clientHeight) stopGlide(); }, { capture: true });
+  // browsers that send no pointer event for the scrollbar: a jump Lenis did not make means the person moved the page
+  let wheelAt = 0;
+  addEventListener('wheel', () => { wheelAt = performance.now(); }, { passive: true, capture: true });
+  addEventListener('scroll', () => { if (lenis.isScrolling === 'smooth' && performance.now() - wheelAt > 120 && Math.abs(scrollY - lenis.animatedScroll) > 6) lenis.reset(); }, { passive: true });
+}
 const pageTo = (y) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo({ top: y, behavior: 'instant' }));
 
 /* ---------- state ---------- */
