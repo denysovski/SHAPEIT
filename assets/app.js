@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=5';
+import { SHAPES, CATS } from './shapes.js?v=6';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -88,9 +88,18 @@ const slug = (s) => `shapeit-${s.name.toLowerCase().replace(/\s+/g, '-')}`;
 /* ---------- toolbar: chips ---------- */
 const counts = SHAPES.reduce((a, s) => ((a[s.cat] = (a[s.cat] || 0) + 1), a), {});
 html($('[data-cats]'), [['all', 'All', SHAPES.length], ...Object.entries(CATS).filter(([k]) => counts[k]).map(([k, v]) => [k, v, counts[k]])]
-  .map(([k, v, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === 'all'}">${v}<small>${n}</small></button>`).join(''));
+  .map(([k, v, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === 'all'}">${v}<small>${n}</small></button>`).join('')
+  + '<button class="chip more" type="button" data-more aria-expanded="false"><span>See more</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9"/></svg></button>');
+// phones and tablets: the first 8 categories, the rest behind "See more"
+$('[data-more]').addEventListener('click', (e) => {
+  const b = e.currentTarget, open = b.getAttribute('aria-expanded') !== 'true', box = $('[data-cats]'), from = box.offsetHeight;
+  b.setAttribute('aria-expanded', open); box.classList.toggle('open', open); $('span', b).textContent = open ? 'Close' : 'See more';
+  const to = box.offsetHeight;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 380, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+});
 $('[data-cats]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
+  b.closest('[data-cats]').classList.toggle('picked-late', [...$$('[data-cat]')].indexOf(b) >= 8);
   filter = b.dataset.cat;
   $$('[data-cat]').forEach((c) => c.setAttribute('aria-pressed', c === b));
   refresh(true);
