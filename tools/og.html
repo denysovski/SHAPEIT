@@ -14,19 +14,20 @@ body{margin:0;width:1200px;height:630px;background:#0e0e10;overflow:hidden}
 import { SHAPES } from '../assets/shapes.js';
 const q = new URLSearchParams(location.search), mode = q.get('m') || 'og';
 // proui-ignore-file SEC-06 build tool, never deployed
+// proui-ignore SEC-06 build tool, never deployed
 const svg = (s, c) => `<svg viewBox="0 0 100 100"><path fill="${c}" d="${s.d}"/></svg>`;
 const pickCats = (ids) => ids.map((i) => SHAPES[i - 1]);
 if (mode === 'og') {
-  const ids = [9, 130, 300, 330, 210, 240, 360, 395, 290, 456, 275, 405, 222, 470, 488, 160, 251, 380, 437, 345];
-  document.getElementById('r').innerHTML = `<div class="w"><div class="l"><a class="logo"><svg viewBox="0 0 100 100"><circle cx="32" cy="32" r="18"/><circle cx="68" cy="68" r="18"/><path d="M39 25 75 61 61 75 25 39Z"/></svg><span>SHAPEIT</span></a><h1>500<br>shapes<em>.</em></h1><p>Free SVG shapes to recolour,<br>copy, download and embed.</p></div><div class="g">${pickCats(ids).map((s, i) => `<div>${svg(s, i % 4 === 1 ? '#b8ee43' : '#f2f1ee')}</div>`).join('')}</div></div>`;
+  const ids = [9, 130, 300, 610, 210, 240, 800, 395, 290, 456, 275, 680, 222, 470, 760, 160, 251, 720, 437, 645];
+  document.getElementById('r').innerHTML = `<div class="w"><div class="l"><a class="logo"><svg viewBox="0 0 100 100"><circle cx="32" cy="32" r="18"/><circle cx="68" cy="68" r="18"/><path d="M39 25 75 61 61 75 25 39Z"/></svg><span>SHAPEIT</span></a><h1>850<br>shapes<em>.</em></h1><p>Free SVG shapes to recolour,<br>copy, download and embed.</p></div><div class="g">${pickCats(ids).map((s, i) => `<div>${svg(s, i % 4 === 1 ? '#b8ee43' : '#f2f1ee')}</div>`).join('')}</div></div>`; // proui-ignore SEC-06 build tool, never deployed
 } else if (mode === 'icon') {
   document.body.style.cssText = 'width:180px;height:180px;background:#0e0e10';
-  document.getElementById('r').innerHTML = `<svg viewBox="0 0 100 100" width="180" height="180"><g fill="#b8ee43" transform="translate(14 14) scale(.72)"><circle cx="32" cy="32" r="18"/><circle cx="68" cy="68" r="18"/><path d="M39 25 75 61 61 75 25 39Z"/></g></svg>`;
+  document.getElementById('r').innerHTML = `<svg viewBox="0 0 100 100" width="180" height="180"><g fill="#b8ee43" transform="translate(14 14) scale(.72)"><circle cx="32" cy="32" r="18"/><circle cx="68" cy="68" r="18"/><path d="M39 25 75 61 61 75 25 39Z"/></g></svg>`; // proui-ignore SEC-06 build tool, never deployed
 } else {
   const n = +q.get('n') || 13, from = +q.get('from') || 0, cnt = +q.get('c') || 52, step = +q.get('step') || 1;
   document.body.style.cssText = `width:${q.get('w')}px;height:auto;overflow:visible`;
   const list = []; for (let i = 0; i < cnt; i++) list.push(SHAPES[(from + i * step) % SHAPES.length]);
-  document.getElementById('r').innerHTML = `<div class="cs" style="--n:${n};--w:${q.get('w')}px">${list.map((s, i) => `<div style="aspect-ratio:1;background:#17171a;border:1px solid #2a2a2e;border-radius:12px;display:grid;place-items:center">${svg(s, (i * 7) % 11 === 3 ? '#b8ee43' : '#f2f1ee').replace('<svg', '<svg style="width:64%;height:64%"')}</div>`).join('')}</div>`;
+  document.getElementById('r').innerHTML = `<div class="cs" style="--n:${n};--w:${q.get('w')}px">${list.map((s, i) => `<div style="aspect-ratio:1;background:#17171a;border:1px solid #2a2a2e;border-radius:12px;display:grid;place-items:center">${svg(s, (i * 7) % 11 === 3 ? '#b8ee43' : '#f2f1ee').replace('<svg', '<svg style="width:64%;height:64%"')}</div>`).join('')}</div>`; // proui-ignore SEC-06 build tool, never deployed
 }
 window.done = 1;
 </script>

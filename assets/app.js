@@ -1,24 +1,52 @@
 import { SHAPES, CATS } from './shapes.js';
+import Lenis from './vendor/lenis.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
 
+// Trusted Types: the page CSP only lets this one policy write HTML, and it refuses anything script-like
+const TT = window.trustedTypes ? trustedTypes.createPolicy('shapeit', {
+  createHTML(h) { if (/<script|<iframe|<object|\son\w+\s*=|javascript:/i.test(h)) throw new TypeError('blocked markup'); return h; },
+}) : { createHTML: (h) => h };
+const html = (el, h) => { el.innerHTML = TT.createHTML(h); }; // proui-ignore SEC-06 every write goes through the Trusted Types policy above
+
+/* smooth wheel scrolling (Lenis) for a mouse or trackpad; touch and reduced motion keep native scrolling */
+let lenis = null;
+try {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    lenis = new Lenis({ autoRaf: true, lerp: 0.11, smoothWheel: true, syncTouch: false, anchors: true, allowNestedScroll: true, prevent: (n) => !!n?.closest?.('.dd-panel, .sheet, textarea') });
+  }
+} catch { lenis = null; }
+const pageTo = (y) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo({ top: y, behavior: 'instant' }));
+
 /* ---------- state ---------- */
-const DEFAULT = { fill: 'solid', c1: '#f2f1ee', c2: '#b8ee43', angle: 135, pad: 8, bg: 'none', radius: 0 };
+const GPRESETS = {
+  Lime: ['linear', 135, ['#f2f1ee', '#b8ee43']], Acid: ['linear', 160, ['#b8ee43', '#2fd18a']], Mint: ['linear', 135, ['#d9fff0', '#3fd8c3']],
+  Ocean: ['linear', 170, ['#2ab5ff', '#0a2a8a']], Sky: ['linear', 180, ['#e6f4ff', '#7b8cff']], Violet: ['linear', 200, ['#5b3df5', '#ff6ad5']],
+  Candy: ['linear', 135, ['#ff7ad9', '#ffd36a']], Sunset: ['linear', 170, ['#ff5f6d', '#ffc371']], Ember: ['linear', 180, ['#ffb04a', '#ff3c00', '#7a1200']],
+  Peach: ['linear', 135, ['#ffe1c6', '#ff8a65']], Aurora: ['linear', 135, ['#3fd8c3', '#7b8cff', '#ff7ad9']], Rainbow: ['linear', 90, ['#ff5f6d', '#ffc371', '#b8ee43', '#2ab5ff', '#7b5cff']],
+  Chrome: ['linear', 180, ['#ffffff', '#8a8984', '#f2f1ee', '#55555b']], Steel: ['linear', 160, ['#c9d3dd', '#5c6b7a']], Glow: ['radial', 0, ['#ffffff', '#b8ee43']], Orb: ['radial', 0, ['#ffd36a', '#ff5f6d', '#5b3df5']],
+};
+const fromPreset = ([type, angle, cols]) => ({ type, angle, cx: 35, cy: 30, size: 90, stops: cols.map((c, i) => ({ c, p: Math.round((i / (cols.length - 1)) * 100) })) });
+const DEFAULT = { fill: 'solid', c1: '#f2f1ee', grad: fromPreset(GPRESETS.Lime), pad: 8, bg: 'none', radius: 0 };
 const store = {
   get() { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem('shapeit') || '{}') }; } catch { return { ...DEFAULT }; } },
   set(v) { try { localStorage.setItem('shapeit', JSON.stringify(v)); } catch { /* private mode: keep it in memory */ } },
 };
 let S = store.get();
 const HEX = /^#[0-9a-f]{6}$/i;
-for (const k of ['c1', 'c2']) if (!HEX.test(S[k])) S[k] = DEFAULT[k];
+if (!HEX.test(S.c1)) S.c1 = DEFAULT.c1;
 if (S.bg !== 'none' && !HEX.test(S.bg)) S.bg = 'none';
 if (!['solid', 'gradient'].includes(S.fill)) S.fill = 'solid';
 const clamp = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d);
-S.angle = clamp(S.angle, 0, 360, 135); S.pad = clamp(S.pad, 0, 30, 8); S.radius = clamp(S.radius, 0, 50, 0);
+{ // a stored gradient is used only if every part of it checks out
+  const g = S.grad, ok = g && ['linear', 'radial'].includes(g.type) && Array.isArray(g.stops) && g.stops.length >= 2 && g.stops.length <= 8 && g.stops.every((t) => t && HEX.test(t.c));
+  S.grad = ok ? { type: g.type, angle: clamp(g.angle, 0, 360, 135), cx: clamp(g.cx, 0, 100, 50), cy: clamp(g.cy, 0, 100, 50), size: clamp(g.size, 20, 150, 75), stops: g.stops.map((t) => ({ c: t.c, p: clamp(t.p, 0, 100, 0) })) } : structuredClone(DEFAULT.grad);
+}
+S.pad = clamp(S.pad, 0, 30, 8); S.radius = clamp(S.radius, 0, 50, 0);
 
-const SWATCHES = ['#f2f1ee', '#b8ee43', '#ffffff', '#8a8984', '#ff6a3d', '#7b8cff', '#ff7ad9', '#3fd8c3'];
+const SWATCHES = ['#f2f1ee', '#ffffff', '#b8ee43', '#2fd18a', '#3fd8c3', '#2ab5ff', '#7b8cff', '#5b3df5', '#ff7ad9', '#ff5f6d', '#ff6a3d', '#ffc371', '#ffd36a', '#8a8984', '#55555b', '#0e0e10'];
 const SIZES = [64, 128, 256, 512, 1024, 2048, 4096];
 const BATCH = 52;
 
@@ -26,14 +54,24 @@ let filter = 'all', query = '', list = SHAPES, shown = 0, current = null, size =
 
 /* ---------- svg building ---------- */
 const box = () => { const p = (S.pad / 100) * 100; return { x: -p, w: 100 + 2 * p }; };
-const gradAttrs = () => `gradientUnits="objectBoundingBox" gradientTransform="rotate(${S.angle} .5 .5)"`;
+const sorted = () => S.grad.stops.slice().sort((a, b) => a.p - b.p);
+// one SVG gradient element; the angle follows CSS (0 points up, 90 to the right)
+function gradDef(id) {
+  const g = S.grad, st = sorted().map((t) => `<stop offset="${t.p / 100}" stop-color="${t.c}"/>`).join('');
+  return g.type === 'radial'
+    ? `<radialGradient id="${id}" cx="${g.cx / 100}" cy="${g.cy / 100}" r="${g.size / 100}">${st}</radialGradient>`
+    : `<linearGradient id="${id}" gradientTransform="rotate(${g.angle - 90} .5 .5)">${st}</linearGradient>`;
+}
+const cssGrad = (deg) => S.grad.type === 'radial'
+  ? `radial-gradient(${S.grad.size}% ${S.grad.size}% at ${S.grad.cx}% ${S.grad.cy}%, ${sorted().map((t) => `${t.c} ${t.p}%`).join(', ')})`
+  : `linear-gradient(${deg ?? S.grad.angle}deg, ${sorted().map((t) => `${t.c} ${t.p}%`).join(', ')})`;
 
 // a standalone SVG file: what people copy, download and embed
 function svgFile(shape, px) {
   const { x, w } = box(), id = `g${shape.id}`, grad = S.fill === 'gradient';
   const sz = px ? ` width="${px}" height="${px}"` : '';
   const bg = S.bg === 'none' ? '' : `<rect x="${x}" y="${x}" width="${w}" height="${w}" rx="${(S.radius / 100) * w}" fill="${S.bg}"/>`;
-  const defs = grad ? `<defs><linearGradient id="${id}" ${gradAttrs()}><stop offset="0" stop-color="${S.c1}"/><stop offset="1" stop-color="${S.c2}"/></linearGradient></defs>` : '';
+  const defs = grad ? `<defs>${gradDef(id)}</defs>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${x} ${w} ${w}"${sz}>${defs}${bg}<path fill="${grad ? `url(#${id})` : S.c1}" d="${shape.d}"/></svg>`;
 }
 
@@ -49,8 +87,8 @@ const slug = (s) => `shapeit-${s.name.toLowerCase().replace(/\s+/g, '-')}`;
 
 /* ---------- toolbar: chips ---------- */
 const counts = SHAPES.reduce((a, s) => ((a[s.cat] = (a[s.cat] || 0) + 1), a), {});
-$('[data-cats]').innerHTML = [['all', 'All', SHAPES.length], ...Object.entries(CATS).filter(([k]) => counts[k]).map(([k, v]) => [k, v, counts[k]])] // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
-  .map(([k, v, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === 'all'}">${v}<small>${n}</small></button>`).join('');
+html($('[data-cats]'), [['all', 'All', SHAPES.length], ...Object.entries(CATS).filter(([k]) => counts[k]).map(([k, v]) => [k, v, counts[k]])]
+  .map(([k, v, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === 'all'}">${v}<small>${n}</small></button>`).join(''));
 $('[data-cats]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   filter = b.dataset.cat;
@@ -67,22 +105,76 @@ $$('.dd').forEach((dd) => {
   const b = $('.dd-btn', dd), p = $('.dd-panel', dd);
   b.addEventListener('click', () => { const was = openDD === dd; closeDD(); if (!was) { openDD = dd; b.setAttribute('aria-expanded', 'true'); p.hidden = false; } });
 });
-document.addEventListener('pointerdown', (e) => { if (openDD && !openDD.contains(e.target)) closeDD(); });
+document.addEventListener('pointerdown', (e) => { if (openDD && !e.composedPath().includes(openDD)) closeDD(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openDD) closeDD(true); });
 
-$('[data-swatches]').innerHTML = SWATCHES.map((c) => `<button type="button" data-sw="${c}" aria-label="Colour ${c}" aria-pressed="false"></button>`).join(''); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+html($('[data-swatches]'), SWATCHES.map((c) => `<button type="button" data-sw="${c}" aria-label="Colour ${c}" aria-pressed="false"></button>`).join(''));
 $$('[data-sw]').forEach((b) => b.style.setProperty('--sw', b.dataset.sw));
 $('[data-swatches]').addEventListener('click', (e) => { const b = e.target.closest('[data-sw]'); if (b) set({ c1: b.dataset.sw }); });
-$$('[data-fill]').forEach((b) => b.addEventListener('click', () => set({ fill: b.dataset.fill })));
+// switching Solid and Gradient: the menu grows or shrinks smoothly instead of jumping
+function resize(panel, change) {
+  const from = panel.offsetHeight; change();
+  const to = panel.offsetHeight;
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  panel.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 380, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  const fresh = panel.querySelector(S.fill === 'gradient' ? '[data-gradient]' : '[data-solid]');
+  fresh?.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+}
+$$('[data-fill]').forEach((b) => b.addEventListener('click', () => { if (S.fill === b.dataset.fill) return; resize($('#m-colour'), () => { set({ fill: b.dataset.fill }); drawBar(); }); }));
 $('[data-c1]').addEventListener('input', (e) => set({ c1: e.target.value }));
-$('[data-c2]').addEventListener('input', (e) => set({ c2: e.target.value }));
-$('[data-angle]').addEventListener('input', (e) => set({ angle: +e.target.value }));
+
+/* gradient editor, the same model as BrandIt: stops on a bar, drag to move, click the bar to add */
+let gStop = 0;
+const G = (patch) => set({ grad: { ...S.grad, ...patch } });
+html($('[data-gpresets]'), Object.keys(GPRESETS).map((k) => `<button type="button" data-gp="${k}" aria-label="${k} gradient"></button>`).join(''));
+$$('[data-gp]').forEach((b) => { const g = fromPreset(GPRESETS[b.dataset.gp]), st = g.stops.map((t) => `${t.c} ${t.p}%`).join(', '); b.style.setProperty('--sw', g.type === 'radial' ? `radial-gradient(circle at 35% 30%, ${st})` : `linear-gradient(${g.angle}deg, ${st})`); });
+$('[data-gpresets]').addEventListener('click', (e) => { const b = e.target.closest('[data-gp]'); if (!b) return; gStop = 0; set({ grad: fromPreset(GPRESETS[b.dataset.gp]) }); drawBar(); });
+$$('[data-gtype]').forEach((b) => b.addEventListener('click', () => { if (S.grad.type !== b.dataset.gtype) resize($('#m-colour'), () => G({ type: b.dataset.gtype })); }));
+$('[data-angle]').addEventListener('input', (e) => G({ angle: +e.target.value }));
+$('[data-gcx]').addEventListener('input', (e) => G({ cx: +e.target.value }));
+$('[data-gcy]').addEventListener('input', (e) => G({ cy: +e.target.value }));
+$('[data-gsize]').addEventListener('input', (e) => G({ size: +e.target.value }));
+const editStop = (patch) => { const stops = S.grad.stops.map((t, i) => (i === gStop ? { ...t, ...patch } : t)); G({ stops }); };
+$('[data-gcol]').addEventListener('input', (e) => { editStop({ c: e.target.value }); drawBar(); });
+$('[data-gpos]').addEventListener('input', (e) => { editStop({ p: +e.target.value }); drawBar(); });
+$('[data-gdel]').addEventListener('click', () => { if (S.grad.stops.length < 3) return; G({ stops: S.grad.stops.filter((_, i) => i !== gStop) }); gStop = 0; drawBar(); });
+const bar = $('[data-gbar]');
+function drawBar() {
+  gStop = Math.min(gStop, S.grad.stops.length - 1);
+  bar.style.setProperty('--bar', `linear-gradient(90deg, ${sorted().map((t) => `${t.c} ${t.p}%`).join(', ')})`);
+  html(bar, S.grad.stops.map((t, i) => `<button type="button" class="gc-stop${i === gStop ? ' on' : ''}" data-gs="${i}" aria-label="Colour stop ${i + 1} at ${t.p}%" aria-pressed="${i === gStop}"></button>`).join(''));
+  $$('[data-gs]', bar).forEach((b) => { const t = S.grad.stops[+b.dataset.gs]; b.style.left = t.p + '%'; b.style.setProperty('--c', t.c); });
+  const t = S.grad.stops[gStop];
+  $('[data-gcol]').value = t.c; $('[data-gpos]').value = t.p; $('[data-gposout]').textContent = t.p + '%';
+  $('[data-gdel]').disabled = S.grad.stops.length < 3;
+}
+const barPos = (x) => { const r = bar.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100))); };
+bar.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('[data-gs]');
+  if (!h) { // add a stop where the bar was pressed, in the colour of the nearest stop to its right
+    const p = barPos(e.clientX), nb = sorted().find((t) => t.p >= p) || sorted().at(-1);
+    if (S.grad.stops.length >= 8) return toast('Eight stops at most');
+    G({ stops: [...S.grad.stops, { c: nb.c, p }] }); gStop = S.grad.stops.length - 1; drawBar(); return;
+  }
+  gStop = +h.dataset.gs; drawBar();
+  const el = $(`[data-gs="${gStop}"]`, bar); el.setPointerCapture?.(e.pointerId);
+  const move = (ev) => { const p = barPos(ev.clientX); editStop({ p }); el.style.left = p + '%'; bar.style.setProperty('--bar', `linear-gradient(90deg, ${sorted().map((t) => `${t.c} ${t.p}%`).join(', ')})`); $('[data-gpos]').value = p; $('[data-gposout]').textContent = p + '%'; };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', () => { el.removeEventListener('pointermove', move); drawBar(); }, { once: true });
+});
+bar.addEventListener('keydown', (e) => {
+  const h = e.target.closest('[data-gs]'); if (!h || !['ArrowLeft', 'ArrowRight', 'Delete', 'Backspace'].includes(e.key)) return;
+  e.preventDefault(); gStop = +h.dataset.gs;
+  if (e.key.startsWith('Arrow')) editStop({ p: Math.max(0, Math.min(100, S.grad.stops[gStop].p + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1))) });
+  else if (S.grad.stops.length > 2) { G({ stops: S.grad.stops.filter((_, i) => i !== gStop) }); gStop = 0; }
+  drawBar(); $(`[data-gs="${gStop}"]`, bar)?.focus();
+});
 $('[data-pad]').addEventListener('input', (e) => set({ pad: +e.target.value }));
 $$('[data-padset]').forEach((b) => b.addEventListener('click', () => set({ pad: +b.dataset.padset })));
 $$('[data-bg]').forEach((b) => b.addEventListener('click', () => set({ bg: b.dataset.bg })));
 $('[data-bgc]').addEventListener('input', (e) => set({ bg: e.target.value }));
 $('[data-radius]').addEventListener('input', (e) => set({ radius: +e.target.value }));
-$('[data-reset]').addEventListener('click', () => { set({ ...DEFAULT }); toast('Style reset'); });
+$('[data-reset]').addEventListener('click', () => { gStop = 0; set(structuredClone(DEFAULT)); drawBar(); toast('Style reset'); });
 
 let raf;
 function set(patch) {
@@ -93,25 +185,29 @@ function syncUI() {
   const grad = S.fill === 'gradient';
   $$('[data-fill]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.fill === S.fill));
   $$('[data-sw]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sw.toLowerCase() === S.c1.toLowerCase()));
-  $('[data-c1]').value = S.c1; $('[data-c2]').value = S.c2;
-  $('[data-c2wrap]').hidden = !grad; $('[data-anglewrap]').hidden = !grad;
-  $('[data-angle]').value = S.angle; $('[data-angleout]').textContent = S.angle + '°';
+  $('[data-c1]').value = S.c1;
+  $('[data-solid]').hidden = grad; $('[data-gradient]').hidden = !grad;
+  const g = S.grad, radial = g.type === 'radial';
+  $$('[data-gtype]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.gtype === g.type));
+  $('[data-glinear]').hidden = radial; $('[data-gradial]').hidden = !radial;
+  $('[data-angle]').value = g.angle; $('[data-angleout]').textContent = g.angle + '°';
+  for (const k of ['cx', 'cy', 'size']) { $(`[data-g${k}]`).value = g[k]; $(`[data-g${k}out]`).textContent = g[k] + '%'; }
+  const key = JSON.stringify(g); $$('[data-gp]').forEach((b) => b.setAttribute('aria-pressed', JSON.stringify(fromPreset(GPRESETS[b.dataset.gp])) === key));
   $('[data-pad]').value = S.pad; $('[data-padout]').textContent = S.pad + '%'; $('[data-padout2]').textContent = S.pad + '%';
   $$('[data-bg]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bg === S.bg));
   $('[data-radius]').value = S.radius; $('[data-radiusout]').textContent = S.radius + '%';
-  root.style.setProperty('--c1', S.c1); root.style.setProperty('--c2', S.c2);
-  root.style.setProperty('--dotbg', grad ? `linear-gradient(${S.angle - 90}deg, ${S.c1}, ${S.c2})` : S.c1);
+  root.style.setProperty('--dotbg', grad ? cssGrad() : S.c1);
+  html($('[data-defs]'), gradDef('sg'));
   if (S.bg === 'none') root.style.removeProperty('--bgdot'); else root.style.setProperty('--bgdot', S.bg);
-  $('#sg').setAttribute('gradientTransform', `rotate(${S.angle} .5 .5)`);
 }
 function redraw() {
-  $$('.tile[data-id]').forEach((t) => { $('.art', t).innerHTML = svgTile(SHAPES[t.dataset.id - 1]); }); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+  $$('.tile[data-id]').forEach((t) => { html($('.art', t), svgTile(SHAPES[t.dataset.id - 1])); });
   if (current) renderSheet();
 }
 
 /* ---------- grid with skeletons and infinite scroll ---------- */
 const grid = $('[data-grid]'), status = $('[data-status]');
-const tileHTML = (s, i) => `<li class="tile in" data-id="${s.id}"><button type="button" aria-label="${s.name}, open"><span class="art">${svgTile(s)}</span></button><button class="copy" type="button" data-copy aria-label="Copy ${s.name} as SVG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></li>`;
+const tileHTML = (s) => `<li class="tile in" data-id="${s.id}"><button type="button" aria-label="${s.name}, open"><span class="art">${svgTile(s)}</span></button><button class="copy" type="button" data-copy aria-label="Copy ${s.name} as SVG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></li>`;
 
 function match(s) {
   if (filter !== 'all' && s.cat !== filter) return false;
@@ -121,25 +217,32 @@ function match(s) {
 }
 
 function refresh(reset) {
-  gen++; loading = false;
-  list = SHAPES.filter(match); shown = 0; grid.innerHTML = ''; // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+  gen++; loading = false; clock = 0;
+  list = SHAPES.filter(match); shown = 0; html(grid, '');
   $('[data-empty]').hidden = list.length > 0;
   status.textContent = `${list.length} ${list.length === 1 ? 'shape' : 'shapes'}${filter !== 'all' ? ' in ' + CATS[filter] : ''}${query ? ` matching “${query}”` : ''}`;
   more(true);
-  if (reset && window.scrollY > $('.bar').offsetTop) window.scrollTo({ top: $('.bar').offsetTop, behavior: 'instant' });
+  if (reset && window.scrollY > $('.bar').offsetTop) pageTo($('.bar').offsetTop);
 }
 
-let loading = false, gen = 0;
+let loading = false, gen = 0, clock = 0;
 function more(first) {
   if (loading || shown >= list.length) return;
   loading = true;
   const next = list.slice(shown, shown + BATCH);
   // wireframe tiles first, so the grid never jumps; the shapes swap in on the next frames
-  const skels = next.map(() => { const li = document.createElement('li'); li.className = 'tile skel'; li.innerHTML = '<div></div>'; grid.append(li); return li; }); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+  const skels = next.map(() => { const li = document.createElement('li'); li.className = 'tile skel'; html(li, '<div></div>'); grid.append(li); return li; });
   const g = gen;
   const swap = () => {
     if (g !== gen) return;
-    next.forEach((s, i) => { const t = document.createElement('template'); t.innerHTML = tileHTML(s, i % 26); t.content.firstChild.style.setProperty('--i', i % 26); skels[i].replaceWith(t.content.firstChild); }); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+    // tiles appear strictly in reading order: left to right, row after row, and a new batch waits for the last one
+    const now = performance.now(); clock = Math.max(clock, now);
+    const step = Math.max(4, Math.min(14, 700 / next.length - (clock - now) / next.length));
+    next.forEach((s, i) => {
+      const t = document.createElement('template'); html(t, tileHTML(s));
+      const li = t.content.firstChild; li.style.animationDelay = `${Math.round(clock - now + i * step)}ms`; skels[i].replaceWith(li);
+    });
+    clock += next.length * step;
     shown += next.length; loading = false;
     if (shown < list.length && near()) more();
   };
@@ -152,13 +255,14 @@ new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more();
 grid.addEventListener('click', (e) => {
   const t = e.target.closest('.tile[data-id]'); if (!t) return;
   const s = SHAPES[t.dataset.id - 1];
-  if (e.target.closest('[data-copy]')) return copyText(svgFile(s), `${s.name} SVG copied`);
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { cp.classList.remove('done'); void cp.offsetWidth; cp.classList.add('done'); setTimeout(() => cp.classList.remove('done'), 900); return copyText(svgFile(s), `${s.name} SVG copied`); }
   open(s);
 });
 
 /* ---------- detail sheet ---------- */
 const sheet = $('[data-sheet]');
-$('[data-sizes]').innerHTML = SIZES.map((n) => `<button type="button" data-px="${n}" aria-pressed="${n === size}">${n}</button>`).join(''); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+html($('[data-sizes]'), SIZES.map((n) => `<button type="button" data-px="${n}" aria-pressed="${n === size}">${n}</button>`).join(''));
 $('[data-sizes]').addEventListener('click', (e) => { const b = e.target.closest('[data-px]'); if (b) setSize(+b.dataset.px); });
 $('[data-size]').addEventListener('input', (e) => { const n = Math.round(+e.target.value); if (n >= 16 && n <= 8192) setSize(n, true); });
 function setSize(n, typed) { size = n; $$('[data-px]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.px === n)); if (!typed) $('[data-size]').value = n; }
@@ -172,7 +276,7 @@ $('[data-tabs]').addEventListener('keydown', (e) => {
 
 function open(s, fromHash) {
   current = s; renderSheet();
-  if (!sheet.open) { sheet.classList.remove('closing'); sheet.showModal(); }
+  if (!sheet.open) { sheet.classList.remove('closing'); sheet.showModal(); lenis?.stop(); }
   const h = `#/${String(s.id).padStart(3, '0')}`;
   if (location.hash !== h) history[fromHash ? 'replaceState' : 'pushState'](null, '', h);
 }
@@ -180,7 +284,7 @@ function close() {
   if (!sheet.open) return;
   const t = $(`.tile[data-id="${current?.id}"] > button`);
   sheet.classList.add('closing');
-  const done = () => { sheet.classList.remove('closing'); sheet.close(); };
+  const done = () => { sheet.classList.remove('closing'); sheet.close(); lenis?.start(); };
   matchMedia('(prefers-reduced-motion: reduce)').matches ? done() : setTimeout(done, 280);
   current = null;
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
@@ -190,7 +294,7 @@ function renderSheet() {
   const s = current;
   $('[data-shname]').textContent = s.name;
   $('[data-shcat]').textContent = `${CATS[s.cat]} · #${String(s.id).padStart(3, '0')}`;
-  $('[data-stage]').innerHTML = svgFile(s); // proui-ignore SEC-06 markup built only from the bundled shape data, numbers and validated hex colours
+  html($('[data-stage]'), svgFile(s));
   renderCode();
 }
 function code() {
@@ -277,5 +381,6 @@ function fromHash() {
 addEventListener('popstate', fromHash);
 
 syncUI();
+drawBar();
 refresh();
 fromHash();

@@ -11,7 +11,7 @@ async def m():
       await pg.screenshot(path=out, full_page=full, type='png' if out.endswith('png') else 'jpeg', **({} if out.endswith('png') else {'quality': 88})); await pg.close()
     await tool('m=og', 1200, 630, 'assets/og.png')
     await tool('m=icon', 180, 180, 'assets/apple-touch-icon.png')
-    await tool('m=sheet&n=13&c=78&step=7&from=3&w=1600', 1600, 790, 'docs/shapes.jpg')
+    await tool('m=sheet&n=13&c=78&step=11&from=3&w=1600', 1600, 790, 'docs/shapes.jpg')
     async def site(w, h, out, act=None, scale=1):
       pg = await b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=scale)
       await pg.add_init_script("try{localStorage.clear()}catch(e){}")
@@ -19,7 +19,7 @@ async def m():
       if act: await act(pg)
       await pg.screenshot(path=out, type='jpeg', quality=86); await pg.close()
     async def grad(pg):
-      await pg.click('[data-dd=colour] .dd-btn'); await pg.click('[data-fill=gradient]'); await pg.click('[data-cat=swirl]')
+      await pg.click('[data-dd=colour] .dd-btn'); await pg.click('[data-fill=gradient]'); await pg.click('[data-gp=Aurora]'); await pg.keyboard.press('Escape'); await pg.click('[data-cat=mark]')
       await pg.evaluate("window.scrollTo(0, document.querySelector('.bar').offsetTop)"); await pg.wait_for_timeout(900)
     await site(1440, 900, 'docs/02-colour.jpg', grad)
     async def sheet(pg):

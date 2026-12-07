@@ -2,8 +2,8 @@
 // (metaball connectors), written as one <path> whose subpaths all wind the same way, so the nonzero fill
 // rule renders them as one solid shape. Deterministic: the same seed always gives the same 350 shapes.
 
-export const COUNT = 500;
-export const CATS = { grid: 'Grid', dense: 'Dense', flower: 'Flower', ring: 'Ring', block: 'Block', cube: 'Cube', spark: 'Spark', star: 'Asterisk', burst: 'Burst', swirl: 'Swirl', petal: 'Petal', cross: 'Cross', target: 'Target', planet: 'Planet', dots: 'Dots', arrow: 'Arrow', mark: 'Mark', glyph: 'Glyph' };
+export const COUNT = 850;
+export const CATS = { grid: 'Grid', dense: 'Dense', flower: 'Flower', ring: 'Ring', block: 'Block', cube: 'Cube', spark: 'Spark', star: 'Asterisk', burst: 'Burst', swirl: 'Swirl', petal: 'Petal', cross: 'Cross', target: 'Target', planet: 'Planet', dots: 'Dots', arrow: 'Arrow', mark: 'Mark', split: 'Split', stripes: 'Stripes', poly: 'Polygon', honey: 'Honey', lens: 'Lens', steps: 'Steps', loop: 'Loop', glyph: 'Glyph' };
 
 const f = (n) => +n.toFixed(2);
 const P = ([x, y]) => `${f(x)} ${f(y)}`;
@@ -195,7 +195,7 @@ function arrow(R) {
 // leaf), like a geometric logo.
 function mark(R) {
   const n = R() < 0.6 ? 2 : 3, size = n === 2 ? 76 : 80, gap = R() < 0.5 ? 0 : 3, cell = (size - gap * (n - 1)) / n, o = 50 - size / 2, parts = [];
-  const forms = ['square', 'circle', 'quarter', 'quarter', 'half', 'tri', 'tri', 'leaf', 'empty'];
+  const forms = ['square', 'circle', 'quarter', 'quarter', 'half', 'tri', 'tri', 'leaf', 'empty', 'dot', 'bar', 'arch'];
   let filled = 0;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const X = o + x * (cell + gap), Y = o + y * (cell + gap), C = [X, Y], q = Math.floor(R() * 4), form = pick(R, forms);
@@ -206,6 +206,10 @@ function mark(R) {
     if (form === 'tri') parts.push(poly([corners[q], corners[(q + 1) % 4], corners[(q + 3) % 4]]));
     if (form === 'quarter') { const a0 = [0, Math.PI / 2, Math.PI, -Math.PI / 2][q]; parts.push(poly([k, ...arcPts(k, cell, a0, a0 + Math.PI / 2)])); }
     if (form === 'half') { const mid = [[X + cell / 2, Y], [X + cell, Y + cell / 2], [X + cell / 2, Y + cell], [X, Y + cell / 2]][q], a0 = [0, Math.PI / 2, Math.PI, -Math.PI / 2][q]; parts.push(poly(arcPts(mid, cell / 2, a0, a0 + Math.PI))); }
+    if (form === 'dot') parts.push(circle([X + cell / 2, Y + cell / 2], cell * 0.28));
+    if (form === 'bar') { const h = cell / 2, o2 = [[0, 0], [h, 0], [0, h], [0, 0]][q]; parts.push(poly(q % 2 ? [[X + o2[0], Y], [X + o2[0] + h, Y], [X + o2[0] + h, Y + cell], [X + o2[0], Y + cell]] : [[X, Y + o2[1]], [X + cell, Y + o2[1]], [X + cell, Y + o2[1] + h], [X, Y + o2[1] + h]])); }
+    if (form === 'arch') { const a0 = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][q], c = [[X + cell / 2, Y + cell / 2]][0], dir = [[0, 1], [-1, 0], [0, -1], [1, 0]][q];
+      parts.push(poly([...arcPts(c, cell / 2, a0, a0 + Math.PI, 16), [c[0] + Math.cos(a0 + Math.PI) * cell / 2 + dir[0] * cell / 2, c[1] + Math.sin(a0 + Math.PI) * cell / 2 + dir[1] * cell / 2], [c[0] + Math.cos(a0) * cell / 2 + dir[0] * cell / 2, c[1] + Math.sin(a0) * cell / 2 + dir[1] * cell / 2]])); }
     if (form === 'leaf') { const a = corners[q], b = corners[(q + 2) % 4], c1 = corners[(q + 1) % 4], c2 = corners[(q + 3) % 4]; const s1 = ang(a, c1), e1 = ang(b, c1), s2 = ang(b, c2), e2 = ang(a, c2);
       const fix = (s, e) => (e - s > Math.PI ? e - Math.PI * 2 : e - s < -Math.PI ? e + Math.PI * 2 : e);
       parts.push(poly([...arcPts(c1, cell, s1, fix(s1, e1), 16), ...arcPts(c2, cell, s2, fix(s2, e2), 16)])); }
@@ -243,8 +247,8 @@ function swirl(R) {
 function petal(R) {
   const k = pick(R, [4, 5, 6, 6, 8, 10, 12]), len = 20 + R() * 6, fat = 0.35 + R() * 0.4, rot = R() < 0.5 ? 0 : Math.PI / k, two = R() < 0.25, holeR = R() < 0.35 ? 5 + R() * 5 : 0;
   const parts = [];
-  for (let i = 0; i < k; i++) { const a = rot + (i / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len), len, len * fat, a))); }
-  if (two) for (let i = 0; i < k; i++) { const a = rot + ((i + 0.5) / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len * 0.62), len * 0.62, len * 0.62 * fat, a))); }
+  for (let i = 0; i < k; i++) { const a = rot + (i / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len), len, len * fat, a, 26))); }
+  if (two) for (let i = 0; i < k; i++) { const a = rot + ((i + 0.5) / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len * 0.62), len * 0.62, len * 0.62 * fat, a, 22))); }
   let d = parts.join('');
   if (!holeR) d = circle([50, 50], len * 0.55) + d;
   return { d, key: `p${k}.${Math.round(len)}.${Math.round(fat * 20)}.${two}.${Math.round(rot * 10)}.${holeR > 0}` };
@@ -295,6 +299,117 @@ function dots(R) {
   return { d: out.join(''), key: `d${n}.${mode}` };
 }
 
+// a thick band along any sampled curve, cut into short overlapping pieces so every piece stays a simple outline
+function band(pts, w, closed) {
+  const n = pts.length, out = [], norm = (i) => { const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n]; const t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; return [Math.cos(t) * w, Math.sin(t) * w]; };
+  const seg = 10, last = closed ? n : n - 1;
+  for (let i = 0; i < last; i += seg - 1) {
+    const L = [], Rr = [];
+    for (let j = i; j <= Math.min(i + seg, closed ? i + seg : n - 1); j++) { const k = j % n, p = pts[k], nn = closed || (k > 0 && k < n - 1) ? norm(k) : (() => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; return [Math.cos(t) * w, Math.sin(t) * w]; })(); L.push([p[0] + nn[0], p[1] + nn[1]]); Rr.push([p[0] - nn[0], p[1] - nn[1]]); }
+    out.push(poly([...L, ...Rr.reverse()]));
+  }
+  if (!closed) out.push(circle(pts[0], w), circle(pts[n - 1], w));
+  return out.join('');
+}
+
+// Loops: rose curves, lissajous figures, infinity signs and trefoils drawn as thick bands.
+function loop(R) {
+  const kind = pick(R, ['rose', 'rose', 'liss', 'inf', 'tref', 'spiro']), w = 2.6 + R() * 3.2, N = 110, pts = [];
+  let key;
+  if (kind === 'rose') { const k = pick(R, [2, 3, 4, 5, 6, 7]), m = R() < 0.4 ? 0.35 + R() * 0.4 : 0; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 40 * (m + (1 - m) * Math.abs(Math.cos((k * t) / (k % 2 ? 1 : 2) ))); pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } key = `r${k}.${Math.round(m * 10)}`; }
+  if (kind === 'liss') { const a = pick(R, [1, 2, 3]), b = pick(R, [2, 3, 4, 5]), ph = pick(R, [0, 0.25, 0.5]) * Math.PI; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; pts.push([50 + 40 * Math.sin(a * t + ph), 50 + 40 * Math.sin(b * t)]); } key = `l${a}${b}${ph}`; }
+  if (kind === 'inf') { const sq = 0.5 + R() * 0.5, rot = pick(R, [0, Math.PI / 4, Math.PI / 2]); for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, x = 42 * Math.cos(t) / (1 + Math.sin(t) ** 2), y = 42 * sq * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) ** 2) * 1.6; pts.push([50 + x * Math.cos(rot) - y * Math.sin(rot), 50 + x * Math.sin(rot) + y * Math.cos(rot)]); } key = `i${Math.round(sq * 10)}${rot}`; }
+  if (kind === 'tref') { const k = pick(R, [2, 3, 4, 5]), d = 0.35 + R() * 0.3; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 26 + 16 * Math.cos(k * t) * d * 2.2; pts.push([50 + r * Math.cos(t * (k === 2 ? 1 : 1)) , 50 + r * Math.sin(t)]); } key = `t${k}.${Math.round(d * 10)}`; }
+  if (kind === 'spiro') { const k = pick(R, [5, 6, 7, 8, 9]), h = 0.3 + R() * 0.5; for (let i = 0; i < N * 1.6; i++) { const t = (i / (N * 1.6)) * Math.PI * 2, x = (1 - h) * Math.cos(t) + h * Math.cos((k - 1) * t), y = (1 - h) * Math.sin(t) - h * Math.sin((k - 1) * t); pts.push([50 + 40 * x, 50 + 40 * y]); } key = `s${k}.${Math.round(h * 10)}`; }
+  return { d: band(pts, w, true), key: kind + key + Math.round(w) };
+}
+
+// Splits: a circle or square cut into slices with gaps, some slices shifted or missing.
+function split(R) {
+  const n = pick(R, [2, 3, 4, 4, 6, 8]), gap = 2 + R() * 4, rot = pick(R, [0, Math.PI / 4, Math.PI / 6, Math.PI / 2]), drop = R() < 0.4 ? Math.floor(R() * n) : -1, push = R() < 0.35, core = R() < 0.3 ? 10 + R() * 10 : 0;
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    if (i === drop) continue;
+    const a0 = rot + (i / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / n, mid = (a0 + a1) / 2, off = push && i % 2 ? 6 : 0, c = vec([50, 50], mid, off + gap / (2 * Math.sin(Math.PI / n)));
+    const pts = core ? [...arcPts(c, 42, a0, a1, 18), ...arcPts(c, core, a1, a0, 8)] : [c, ...arcPts(c, 42, a0, a1, 18)];
+    parts.push(poly(pts));
+  }
+  return { d: parts.join(''), key: `${n}.${Math.round(gap)}.${Math.round(rot * 10)}.${drop}.${push}.${Math.round(core)}` };
+}
+
+// Stripes: a circle, a square or a diamond cut by bars, like a sunset or a sphere.
+function stripes(R) {
+  const shape = pick(R, ['circle', 'circle', 'square', 'diamond', 'half']), n = pick(R, [4, 5, 6, 7, 8, 10]), grow = R() < 0.5, vertical = R() < 0.3, parts = [];
+  const H = 84 / n;
+  for (let i = 0; i < n; i++) {
+    const t = grow ? 0.25 + 0.65 * (i / (n - 1)) : 0.55, y0 = 8 + i * H + H * (1 - t) / 2, y1 = y0 + H * t;
+    const row = []; const S = 10;
+    const xr = (y) => { const dy = y - 50; if (shape === 'square') return 42; if (shape === 'diamond') return Math.max(0, 42 - Math.abs(dy)); if (shape === 'half') return y < 50 ? 0 : Math.sqrt(Math.max(0, 42 * 42 * 4 - (y - 92) ** 2 * 4)) / 2; return Math.sqrt(Math.max(0, 42 * 42 - dy * dy)); };
+    const L = [], Rr = [];
+    for (let j = 0; j <= S; j++) { const y = y0 + ((y1 - y0) * j) / S, x = xr(y); L.push([50 - x, y]); Rr.push([50 + x, y]); }
+    if (Math.max(...L.map((p) => 50 - p[0])) < 1) continue;
+    let pts = [...Rr, ...L.reverse()];
+    if (vertical) pts = pts.map(([x, y]) => [y, x]);
+    parts.push(poly(pts));
+  }
+  return { d: parts.join(''), key: `${shape}.${n}.${grow}.${vertical}` };
+}
+
+// Polygons: nested and rotated regular polygons as thick outlines.
+function polyg(R) {
+  const k = pick(R, [3, 4, 5, 6, 6, 8]), rings = 1 + Math.floor(R() * 3), w = 4 + R() * 4, twist = R() < 0.5 ? Math.PI / k : 0, fillCore = R() < 0.3, rot0 = -Math.PI / 2 + (R() < 0.3 ? Math.PI / k : 0);
+  const reg = (r, rot) => Array.from({ length: k }, (_, i) => vec([50, 50], rot + (i / k) * Math.PI * 2, r));
+  let d = '';
+  for (let i = 0; i < rings; i++) { const r = 44 - i * (w * 2 + 3), rot = rot0 + i * twist; if (r - w < 4) break; d += poly(reg(r, rot)) + rev(reg(r - w * 1.6, rot).reverse()); }
+  if (fillCore) d += poly(reg(Math.max(6, 44 - rings * (w * 2 + 3)), rot0 + rings * twist));
+  return { d, key: `${k}.${rings}.${Math.round(w)}.${twist > 0}.${fillCore}.${Math.round(rot0 * 10)}` };
+}
+
+// Honeycombs: clusters of hexagons with gaps.
+function honey(R) {
+  const r = pick(R, [10, 12, 14]), gap = 1.5 + R() * 2.5, flat = R() < 0.5, cells = [];
+  const dx = Math.sqrt(3) * r, dy = 1.5 * r, grid = [];
+  for (let q = -3; q <= 3; q++) for (let p = -3; p <= 3; p++) { const x = 50 + (p + (q % 2 ? 0.5 : 0)) * dx, y = 50 + q * dy; if (Math.hypot(x - 50, y - 50) < 44 - r) grid.push([x, y]); }
+  const keep = grid.filter(() => R() < 0.75), mode = pick(R, ['full', 'ring', 'dot']);
+  const hex = ([x, y], rr) => Array.from({ length: 6 }, (_, i) => vec([x, y], (flat ? 0 : Math.PI / 6) + (i / 6) * Math.PI * 2, rr));
+  for (const c of keep) {
+    const pts = flat ? [c[1], c[0]] : c, rr = r - gap;
+    if (mode === 'ring' && R() < 0.5) cells.push(poly(hex(pts, rr)) + rev(hex(pts, rr * 0.5)));
+    else if (mode === 'dot' && R() < 0.4) cells.push(circle(pts, rr * 0.6));
+    else cells.push(poly(hex(pts, rr)));
+  }
+  if (keep.length < 3) return { d: '', key: '' };
+  return { d: cells.join(''), key: `h${r}.${flat}.${mode}.${keep.map((c) => c.map(Math.round).join()).join('|')}` };
+}
+
+// Lenses: vesica shapes, eyes and leaf rosettes.
+function lens(R) {
+  const k = pick(R, [1, 2, 3, 4, 6, 8]), fat = 0.3 + R() * 0.5, cut = R() < 0.35, parts = [];
+  const leaf = (a, L) => { const c = [50, 50], tip = vec(c, a, L), mid = vec(c, a, L / 2), w = (L / 2) * fat, h = Math.hypot(L / 2, 0), rr = (h * h + w * w) / (2 * w), off = rr - w;
+    const c1 = vec(mid, a + Math.PI / 2, off), c2 = vec(mid, a - Math.PI / 2, off), sp = Math.asin(h / rr);
+    return poly([...arcPts(c1, rr, a - Math.PI / 2 - sp, a - Math.PI / 2 + sp, 20), ...arcPts(c2, rr, a + Math.PI / 2 - sp, a + Math.PI / 2 + sp, 20)]); };
+  if (k === 1) parts.push(poly(ellipsePts([50, 50], 44, 44 * fat * 0.9, 0, 60)));
+  else for (let i = 0; i < k; i++) parts.push(leaf((i / k) * Math.PI * 2 - Math.PI / 2, 44));
+  let d = parts.join('');
+  if (k === 1 && cut) d = poly(ellipsePts([50, 50], 44, 44 * fat * 0.9, 0, 60)) + hole([50, 50], Math.min(16, 44 * fat * 0.5)) + circle([50, 50], Math.min(16, 44 * fat * 0.5) * 0.5);
+  if (k > 1 && cut) d += circle([50, 50], 7);
+  return { d, key: `e${k}.${Math.round(fat * 20)}.${cut}` };
+}
+
+// Steps: stacked pills and bars, stairs and equaliser bars.
+function steps(R) {
+  const n = pick(R, [3, 4, 5, 6]), kind = pick(R, ['stair', 'eq', 'pills', 'fan']), round = R() < 0.6, gap = 2 + R() * 3, H = (88 - gap * (n - 1)) / n, parts = [], hs = Array.from({ length: n }, () => 0.25 + R() * 0.75);
+  const rr = (x, y, w, h) => { const r = round ? Math.min(w, h) / 2 : 0; if (!r) return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); const pts = [...arcPts([x + w - r, y + r], r, -Math.PI / 2, 0, 6), ...arcPts([x + w - r, y + h - r], r, 0, Math.PI / 2, 6), ...arcPts([x + r, y + h - r], r, Math.PI / 2, Math.PI, 6), ...arcPts([x + r, y + r], r, Math.PI, Math.PI * 1.5, 6)]; return poly(pts); };
+  for (let i = 0; i < n; i++) {
+    const p = 6 + i * (H + gap);
+    if (kind === 'stair') parts.push(rr(6, p, 88 * ((i + 1) / n), H));
+    if (kind === 'eq') parts.push(rr(p, 94 - 88 * hs[i], H, 88 * hs[i]));
+    if (kind === 'pills') { const w = 88 * hs[i]; parts.push(rr(50 - w / 2, p, w, H)); }
+    if (kind === 'fan') { const w = 88 * (1 - Math.abs(i - (n - 1) / 2) / n); parts.push(rr(6, p, w, H)); }
+  }
+  return { d: parts.join(''), key: `${kind}.${n}.${round}.${Math.round(gap)}.${kind === 'eq' || kind === 'pills' ? hs.map((h) => Math.round(h * 5)).join('') : ''}` };
+}
+
 const PLAN = [
   ['grid', 85, (R) => lattice(R, 3, 30, 13.5, { loops: 0.3 })],
   ['dense', 35, (R) => lattice(R, 4, 22.5, 10, { loops: 0.2 })],
@@ -312,7 +427,14 @@ const PLAN = [
   ['planet', 16, planet],
   ['dots', 15, dots],
   ['arrow', 25, arrow],
-  ['mark', 42, mark],
+  ['mark', 162, mark],
+  ['split', 40, split],
+  ['stripes', 35, stripes],
+  ['poly', 35, polyg],
+  ['honey', 25, honey],
+  ['lens', 22, lens],
+  ['steps', 28, steps],
+  ['loop', 45, loop],
   ['glyph', 20, glyph],
 ];
 
