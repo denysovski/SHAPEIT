@@ -135,14 +135,14 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .art { display: block; width: 100%; height: 100%; padding: 18%; }
 .art svg { overflow: visible; }
 .fill-shape { fill: var(--shape); }
-.tile .copy { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 9px; border: 0; background: #fff; color: #0e0e10; display: grid; place-items: center; opacity: 0; transform: translateY(6px) scale(.8); transition: opacity .25s, transform .35s var(--ease), background .25s, color .25s, border-radius .35s var(--ease); }
-.tile .copy svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s var(--ease); }
+/* one easing and one length for every property, so entering, leaving and the copied state all move as one */
+.tile .copy { --t: .32s cubic-bezier(.22, 1, .36, 1); position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 9px; border: 0; background: #fff; color: #0e0e10; display: grid; place-items: center; opacity: 0; transform: translateY(6px) scale(.8); transition: opacity var(--t), transform var(--t), background-color var(--t), color var(--t), border-radius var(--t); }
+.tile .copy svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t); }
 .tile:hover .copy, .tile .copy:focus-visible { opacity: 1; transform: none; }
-.tile .copy:hover, .tile .copy:focus-visible { background: var(--lime); color: #fff; border-radius: 50%; transform: scale(1.12); }
+.tile .copy:hover, .tile .copy:focus-visible, .tile .copy.done { background: var(--lime); color: #fff; border-radius: 50%; }
+.tile .copy:hover, .tile .copy:focus-visible { transform: scale(1.12); }
 .tile .copy:hover svg { transform: rotate(-12deg) scale(1.05); }
-.tile .copy:active { transform: scale(.9); }
-.tile .copy.done { background: var(--lime); color: #fff; opacity: 1; animation: pulse .5s var(--ease); }
-@keyframes pulse { 40% { transform: scale(1.25); } }
+.tile .copy:active { transform: scale(.92); transition-duration: .12s; }
 .tile, .tile * { cursor: pointer; }
 @media (hover: none) { .tile .copy { display: none; } }
 .tile.in { animation: rise .5s var(--ease) both; }

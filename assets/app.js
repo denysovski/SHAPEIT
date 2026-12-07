@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=12';
+import { SHAPES, CATS } from './shapes.js?v=13';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -289,7 +289,12 @@ grid.addEventListener('click', (e) => {
   const t = e.target.closest('.tile[data-id]'); if (!t) return;
   const s = SHAPES[t.dataset.id - 1];
   const cp = e.target.closest('[data-copy]');
-  if (cp) { cp.classList.remove('done'); void cp.offsetWidth; cp.classList.add('done'); setTimeout(() => cp.classList.remove('done'), 900); return copyText(svgFile(s), `${s.name} SVG copied`); }
+  if (cp) {
+    // the pop runs on the separate scale property, so it never fights the hover and leave transitions on transform
+    clearTimeout(cp._done); cp.classList.add('done'); cp._done = setTimeout(() => cp.classList.remove('done'), 1200);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cp.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    return copyText(svgFile(s), `${s.name} SVG copied`);
+  }
   open(s);
 });
 
