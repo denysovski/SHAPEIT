@@ -19,7 +19,7 @@
 html { caret-color: transparent; }
 input, textarea, [contenteditable] { caret-color: var(--lime); }
 html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; scroll-padding-top: 120px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--ui); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--ui); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -266,7 +266,6 @@ h1 .ln:nth-child(2) > span { animation-delay: .08s; }
 
 /* Lenis */
 html.lenis, html.lenis body { height: auto; }
-.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
 .lenis [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
 .lenis.lenis-autoToggle { transition-property: overflow; transition-duration: 1ms; transition-behavior: allow-discrete; }
@@ -284,3 +283,6 @@ code { font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color
 [data-solid] .pickers { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .toast.over-sheet { left: calc(100% - min(440px, 100vw) / 2); }
 @media (max-width: 640px) { .toast.over-sheet { left: 50%; bottom: auto; top: 16px; } }
+
+/* page stays put behind the open sheet; overflow hidden on the root keeps the sticky bar where it is */
+html:has(.sheet[open]) { overflow: hidden; }

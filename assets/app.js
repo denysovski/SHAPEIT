@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=9';
+import { SHAPES, CATS } from './shapes.js?v=10';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
