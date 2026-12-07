@@ -54,10 +54,9 @@ h1 em { font-style: normal; color: var(--lime); }
 
 /* toolbar */
 .bar { position: sticky; top: 0; z-index: 20; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px var(--gut); background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); outline: none; } /* proui-ignore AX-06 the lime border marks focus instead */
-.bar { flex-wrap: wrap; }
-.bar-right { order: 1; width: 100%; }
-.bar-right .search { flex: 1; } .bar-right .search input { width: 100%; }
-.chips { order: 2; width: 100%; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bar { flex-wrap: nowrap; align-items: flex-start; }
+.chips { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bar-right { flex: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 12px; min-height: 34px; border-radius: 999px; font-size: 14px; transition: color .2s, border-color .2s, background .2s, transform .15s var(--ease); white-space: nowrap; }
 .chip:hover { color: var(--ink); border-color: var(--line2); }
@@ -68,7 +67,7 @@ h1 em { font-style: normal; color: var(--lime); }
 .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 999px; background: var(--surface); transition: border-color .2s; }
 .search:focus-within { border-color: var(--lime); }
 .search svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-.search input { border: 0; background: none; outline: none; width: 170px; font-size: 14px; } /* proui-ignore AX-06 the lime border marks focus instead */
+.search input { border: 0; background: none; outline: none; width: 150px; font-size: 14px; } /* proui-ignore AX-06 the lime border marks focus instead */
 .search input::placeholder { color: var(--dim); }
 
 /* dropdowns */
@@ -217,7 +216,8 @@ h1 .ln:nth-child(2) > span { animation-delay: .08s; }
 
 /* responsive: 13 per row from 1280 px down to 3 on small phones */
 @media (max-width: 1400px) { :root { --cols: 11; } }
-@media (max-width: 1180px) { .dd { position: static; } .dd-panel { right: var(--gut); top: calc(100% + 6px); } :root { --cols: 9; } .bar { flex-wrap: wrap; } .chips { order: 2; width: 100%; } .bar-right { width: 100%; } .search { flex: 1; } .search input { width: 100%; } }
+@media (max-width: 1180px) { .dd { position: static; } .dd-panel { right: var(--gut); top: calc(100% + 6px); } :root { --cols: 9; } .bar { flex-wrap: wrap; } .chips { width: 100%; flex-basis: 100%; } .bar-right { margin-left: auto; } }
+@media (max-width: 640px) { .bar-right { width: 100%; } .search { flex: 1; } .search input { width: 100%; } }
 @media (max-width: 900px) { :root { --cols: 7; } .hero { grid-template-columns: 1fr; } .lic-cols { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   :root { --cols: 4; }
