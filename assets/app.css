@@ -286,3 +286,9 @@ code { font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color
 
 /* page stays put behind the open sheet; overflow hidden on the root keeps the sticky bar where it is */
 html:has(.sheet[open]) { overflow: hidden; }
+
+.bar-sentinel { height: 1px; margin-bottom: -1px; }
+@media (min-width: 1181px) {
+  .bar.stuck .chips:not(.open) [data-cat]:not([data-cat="all"]):not([aria-pressed="true"]) { display: none; }
+  .bar.stuck .chip.more { display: inline-flex; }
+}

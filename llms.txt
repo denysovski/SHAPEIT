@@ -1,9 +1,9 @@
 # SHAPEIT • Modern Free Shapes
 
-> A free library of 850 original SVG shapes (liquid nodes, flowers, petals, stars, asterisks, sunbursts, swirls, arrows, crosses, targets, planets, halftone dots, cubes, blocks, geometric marks and glyphs). Released under CC0.
+> A free library of 1300 original SVG shapes (Y2K sparkles, swooshes, globes, gears, blobs, frames, waves, badges, liquid nodes, flowers, petals, stars, asterisks, sunbursts, swirls, arrows, crosses, targets, planets, halftone dots, cubes, blocks, geometric marks and glyphs). Released under CC0.
 
 - Site: https://denysovski.github.io/SHAPEIT/
-- A shape opens directly at https://denysovski.github.io/SHAPEIT/#/042 (numbers 001 to 850).
+- A shape opens directly at https://denysovski.github.io/SHAPEIT/#/042 (numbers 001 to 1300).
 - Every shape is a single SVG path in a 0 0 100 100 box. The data lives in https://denysovski.github.io/SHAPEIT/assets/shapes.js.
 - Export: copy SVG, copy PNG, download SVG, PNG or JPG from 64 to 4096 px or a custom size; embed as inline SVG, img tag, CSS background or a React component.
 - Source: https://github.com/denysovski/SHAPEIT

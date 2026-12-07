@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=10';
+import { SHAPES, CATS } from './shapes.js?v=12';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -99,10 +99,23 @@ const counts = SHAPES.reduce((a, s) => ((a[s.cat] = (a[s.cat] || 0) + 1), a), {}
 html($('[data-cats]'), [['all', 'All', SHAPES.length], ...Object.entries(CATS).filter(([k]) => counts[k]).map(([k, v]) => [k, v, counts[k]])]
   .map(([k, v, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === 'all'}">${v}<small>${n}</small></button>`).join('')
   + '<button class="chip more" type="button" data-more aria-expanded="false"><span>See more</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9"/></svg></button>');
+// desktop: while the bar is stuck to the top, only All, the active category and "See more" show,
+// and the space the hidden chips took stays as a margin, so nothing below jumps
+const barEl = $('.bar'), wide = matchMedia('(min-width: 1181px)');
+let barFull = 0;
+const keepSpace = () => { barEl.style.marginBottom = barEl.classList.contains('stuck') && wide.matches ? `${Math.max(0, barFull - barEl.offsetHeight)}px` : ''; };
+new IntersectionObserver(([e]) => {
+  const stuck = !e.isIntersecting && e.boundingClientRect.top < 0;
+  if (stuck === barEl.classList.contains('stuck')) return;
+  const before = barEl.offsetHeight;
+  barEl.classList.toggle('stuck', stuck);
+  if (!stuck) { $('[data-cats]').classList.remove('open'); const m = $('[data-more]'); m.setAttribute('aria-expanded', 'false'); $('span', m).textContent = 'See more'; }
+  if (stuck) barFull = before; keepSpace();
+}).observe($('[data-barsentinel]'));
 // phones and tablets: the first 8 categories, the rest behind "See more"
 $('[data-more]').addEventListener('click', (e) => {
   const b = e.currentTarget, open = b.getAttribute('aria-expanded') !== 'true', box = $('[data-cats]'), from = box.offsetHeight;
-  b.setAttribute('aria-expanded', open); box.classList.toggle('open', open); $('span', b).textContent = open ? 'Close' : 'See more';
+  b.setAttribute('aria-expanded', open); box.classList.toggle('open', open); $('span', b).textContent = open ? 'Close' : 'See more'; keepSpace();
   const to = box.offsetHeight;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 380, easing: 'cubic-bezier(.16, 1, .3, 1)' });
 });
@@ -402,7 +415,7 @@ function toast(msg) {
 
 /* ---------- routing ---------- */
 function fromHash() {
-  const m = location.hash.match(/^#\/(\d{1,3})$/), s = m && SHAPES[+m[1] - 1];
+  const m = location.hash.match(/^#\/(\d{1,4})$/), s = m && SHAPES[+m[1] - 1];
   if (s) open(s, true); else if (sheet.open) close();
 }
 addEventListener('popstate', fromHash);

@@ -29,7 +29,7 @@ jobs:
         run: |
           node --input-type=module -e "
           import { SHAPES, CATS } from './assets/shapes.js';
-          if (SHAPES.length !== 850) throw new Error('expected 850 shapes, got ' + SHAPES.length);
+          if (SHAPES.length !== 1300) throw new Error('expected 1300 shapes, got ' + SHAPES.length);
           const seen = new Set();
           for (const s of SHAPES) {
             if (!CATS[s.cat]) throw new Error('unknown category ' + s.cat);

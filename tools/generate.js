@@ -2,8 +2,8 @@
 // (metaball connectors), written as one <path> whose subpaths all wind the same way, so the nonzero fill
 // rule renders them as one solid shape. Deterministic: the same seed always gives the same 350 shapes.
 
-export const COUNT = 850;
-export const CATS = { grid: 'Grid', dense: 'Dense', flower: 'Flower', ring: 'Ring', block: 'Block', cube: 'Cube', spark: 'Spark', star: 'Asterisk', burst: 'Burst', swirl: 'Swirl', petal: 'Petal', cross: 'Cross', target: 'Target', planet: 'Planet', dots: 'Dots', arrow: 'Arrow', mark: 'Mark', split: 'Split', stripes: 'Stripes', poly: 'Polygon', honey: 'Honey', lens: 'Lens', steps: 'Steps', loop: 'Loop', glyph: 'Glyph' };
+export const COUNT = 1300;
+export const CATS = { grid: 'Grid', dense: 'Dense', flower: 'Flower', ring: 'Ring', block: 'Block', cube: 'Cube', spark: 'Spark', star: 'Asterisk', burst: 'Burst', swirl: 'Swirl', petal: 'Petal', cross: 'Cross', target: 'Target', planet: 'Planet', dots: 'Dots', arrow: 'Arrow', mark: 'Mark', split: 'Split', stripes: 'Stripes', poly: 'Polygon', honey: 'Honey', lens: 'Lens', steps: 'Steps', loop: 'Loop', glyph: 'Glyph', twinkle: 'Twinkle', swoosh: 'Swoosh', globe: 'Globe', gear: 'Gear', blob: 'Blob', frame: 'Frame', chunky: 'Bold arrow', wave: 'Wave', nature: 'Nature', badge: 'Badge' };
 
 const f = (n) => +n.toFixed(2);
 const P = ([x, y]) => `${f(x)} ${f(y)}`;
@@ -412,6 +412,191 @@ function steps(R) {
   return { d: parts.join(''), key: `${kind}.${n}.${round}.${Math.round(gap)}.${kind === 'eq' || kind === 'pills' ? hs.map((h) => Math.round(h * 5)).join('') : ''}` };
 }
 
+/* ---------- Y2K and modern families ---------- */
+const deg = (a) => +(a * 180 / Math.PI).toFixed(2);
+// a whole ellipse as two arcs; ccw draws it the other way round, so it cuts a hole
+function ell(c, rx, ry, rot = 0, ccw = false) {
+  const a = vec(c, rot, rx), b = vec(c, rot + Math.PI, rx), s = ccw ? 0 : 1;
+  return `M${P(a)}A${f(rx)} ${f(ry)} ${deg(rot)} 1 ${s} ${P(b)}A${f(rx)} ${f(ry)} ${deg(rot)} 1 ${s} ${P(a)}Z`;
+}
+const polyCCW = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1; } const q = a >= 0 ? [...pts].reverse() : pts; return 'M' + q.map(P).join('L') + 'Z'; };
+function rrect(x, y, w, h, r, ccw = false) {
+  r = Math.min(r, w / 2, h / 2);
+  if (r <= 0.01) return ccw ? polyCCW([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) : poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+  if (!ccw) return `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`;
+  return `M${f(x + r)} ${f(y)}A${f(r)} ${f(r)} 0 0 0 ${f(x)} ${f(y + r)}V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 0 ${f(x + r)} ${f(y + h)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 0 ${f(x + w)} ${f(y + h - r)}V${f(y + r)}A${f(r)} ${f(r)} 0 0 0 ${f(x + w - r)} ${f(y)}Z`;
+}
+const rot = (pts, a, c = [50, 50]) => pts.map(([x, y]) => { const dx = x - c[0], dy = y - c[1]; return [c[0] + dx * Math.cos(a) - dy * Math.sin(a), c[1] + dx * Math.sin(a) + dy * Math.cos(a)]; });
+const bar = (a, b, w) => { const t = ang(b, a) + Math.PI / 2; return poly([vec(a, t, w), vec(b, t, w), vec(b, t + Math.PI, w), vec(a, t + Math.PI, w)]); };
+
+// a four-point sparkle drawn with quadratic curves; k sets how deep the sides curve in
+function star4([cx, cy], rx, ry, k, ccw = false, a = 0) {
+  const pts = rot([[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]], a, [cx, cy]), c = [cx, cy];
+  const ctl = (p, q) => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return [c[0] + (m[0] - c[0]) * k, c[1] + (m[1] - c[1]) * k]; };
+  const o = ccw ? [pts[0], pts[3], pts[2], pts[1]] : pts;
+  let d = `M${P(o[0])}`; for (let i = 0; i < 4; i++) { const p = o[i], q = o[(i + 1) % 4]; d += `Q${P(ctl(p, q))} ${P(q)}`; } return d + 'Z';
+}
+
+// Twinkles: sparkles alone, tall, outlined, doubled, in clusters, rows and orbits.
+function twinkle(R) {
+  const kind = pick(R, ['one', 'outline', 'eight', 'cluster', 'cluster', 'trio', 'orbit', 'thin', 'four', 'row']), k = pick(R, [0.06, 0.16, 0.3]), tall = pick(R, [1, 1.35, 1.8]), parts = [];
+  let v = 0;
+  if (kind === 'one') parts.push(star4([50, 50], 44 / tall, 44, k));
+  if (kind === 'outline') { v = pick(R, [3, 5]); parts.push(star4([50, 50], 44 / tall, 44, k + 0.14), star4([50, 50], 44 / tall - v * 2.1 / tall, 44 - v * 2.1, k + 0.14, true)); }
+  if (kind === 'eight') { v = pick(R, [0.45, 0.65]); parts.push(star4([50, 50], 44, 44, k), star4([50, 50], 44 * v, 44 * v, k, false, Math.PI / 4)); }
+  if (kind === 'cluster') { v = Math.floor(R() * 4); const big = 34; parts.push(star4([44, 56], big / tall, big, k)); [[[80, 20, 12]], [[80, 20, 12], [84, 54, 7]], [[18, 18, 9], [82, 24, 12]], [[80, 18, 10], [20, 22, 7], [84, 56, 6]]][v].forEach(([x, y, r]) => parts.push(star4([x, y], r / tall, r, k))); }
+  if (kind === 'trio') { v = Math.floor(R() * 2); const pts = v ? [[30, 30, 18], [72, 36, 13], [46, 74, 15]] : [[24, 50, 14], [50, 50, 22], [78, 50, 14]]; pts.forEach(([x, y, r]) => parts.push(star4([x, y], r / tall, r, k))); }
+  if (kind === 'orbit') { v = pick(R, [-0.5, 0, 0.5]); parts.push(star4([50, 50], 30 / tall, 30, k), ell([50, 50], 46, 14, v), ell([50, 50], 43, 11, v, true)); }
+  if (kind === 'thin') { v = pick(R, [0, 1]); parts.push(star4([50, 50], 44 / tall, 44, 0.02)); if (v) parts.push(circle([50, 50], 6)); }
+  if (kind === 'four') { v = pick(R, [0, 1]); [[30, 30], [70, 30], [30, 70], [70, 70]].forEach(([x, y], i) => parts.push(star4([x, y], 17 / (v && i % 3 ? 1.6 : 1), 17, k))); }
+  if (kind === 'row') { v = pick(R, [2, 3]); for (let i = 0; i < v; i++) parts.push(star4([50 + (i - (v - 1) / 2) * (88 / v), 50], 44 / v / tall, 44 / v * 1.6, k)); }
+  return { d: parts.join(''), key: `${kind}.${k}.${tall}.${v}` };
+}
+
+// Swooshes: crescents, thick-and-thin rings, broken ellipses and comets, at a slant.
+function swoosh(R) {
+  const kind = pick(R, ['moon', 'moon', 'ring', 'ring', 'broken', 'comet']), tilt = (R() - 0.5) * 1.6, parts = [];
+  const moon = (c, r0, r1, d, a) => { // the outer circle minus an offset inner circle, as two exact arcs
+    const al = Math.acos((r0 * r0 + d * d - r1 * r1) / (2 * r0 * d)), be = Math.acos((r1 * r1 + d * d - r0 * r0) / (2 * r1 * d)), c1 = vec(c, a, d);
+    const p1 = vec(c, a + al, r0), p2 = vec(c, a - al, r0);
+    return `M${P(p1)}A${f(r0)} ${f(r0)} 0 1 1 ${P(p2)}A${f(r1)} ${f(r1)} 0 ${2 * be > Math.PI ? 1 : 0} 0 ${P(p1)}Z`;
+  };
+  if (kind === 'moon') { const r1 = 34 + R() * 8, d = 8 + R() * 16; parts.push(moon([50, 50], 44, r1, d, tilt + Math.PI / 4)); if (R() < 0.4) parts.push(star4([60, 46], 10, 12, 0.15)); }
+  if (kind === 'ring' || kind === 'comet') {
+    const rx = 46, ry = 14 + R() * 18, t = 3 + R() * 5, sh = (R() - 0.5) * 2 * Math.min(t, 6);
+    parts.push(ell([50, 50], rx, ry, tilt), ell(vec([50, 50], tilt, sh * 0.6), rx - t * 1.4, Math.max(2, ry - t), tilt, true));
+    if (kind === 'comet') parts.push(star4(vec([50, 50], tilt, rx * 0.75), 12, 14, 0.12), circle(vec([50, 50], tilt + Math.PI, rx * 0.6), 4));
+  }
+  if (kind === 'broken') {
+    const rx = 46, ry = 16 + R() * 16, t = 3 + R() * 4, gaps = 1 + Math.floor(R() * 2), off = R() * Math.PI;
+    const ep = (a, r1, r2) => rot([[50 + r1 * Math.cos(a), 50 + r2 * Math.sin(a)]], tilt)[0];
+    for (let g = 0; g < gaps; g++) { const a0 = off + (g / gaps) * Math.PI * 2 + 0.25, a1 = off + ((g + 1) / gaps) * Math.PI * 2 - 0.25, o = [], i = [];
+      for (let j = 0; j <= 30; j++) { const a = a0 + ((a1 - a0) * j) / 30; o.push(ep(a, rx, ry)); i.push(ep(a, rx - t, ry - t * 0.7)); }
+      parts.push(poly([...o, ...i.reverse()])); }
+  }
+  return { d: parts.join(''), key: `${kind}.${parts.length}.${Math.round(tilt * 10)}.${parts[0].length}` };
+}
+
+// Globes: wireframe spheres made of rings, meridians and latitudes, sometimes tilted.
+function globe(R) {
+  const w = 1.6 + R() * 1.6, mer = Math.floor(R() * 4), lat = Math.floor(R() * 4), tilt = R() < 0.35 ? (R() - 0.5) * 0.9 : 0, flat = R() < 0.25 ? 0.55 : 1, parts = [];
+  parts.push(ell([50, 50], 44, 44 * flat, tilt), ell([50, 50], 44 - w * 2, 44 * flat - w * 2, tilt, true));
+  for (let i = 1; i <= mer; i++) { const rx = 44 * Math.cos((i / (mer + 1)) * Math.PI / 2); if (rx - w * 2 < 2) continue; parts.push(ell([50, 50], rx, 44 * flat, tilt), ell([50, 50], rx - w * 2, 44 * flat - w * 2, tilt, true)); }
+  if (mer > 0 || R() < 0.5) parts.push(bar(rot([[50, 50 - 44 * flat + 2]], tilt)[0], rot([[50, 50 + 44 * flat - 2]], tilt)[0], w));
+  for (let i = -lat; i <= lat; i++) { const yy = (i / (lat + 1)) * 44 * flat, half = 44 * Math.sqrt(Math.max(0, 1 - (yy / (44 * flat)) ** 2)) - 1; if (half < 6) continue; parts.push(bar(rot([[50 - half, 50 + yy]], tilt)[0], rot([[50 + half, 50 + yy]], tilt)[0], w)); }
+  return { d: parts.join(''), key: `${mer}.${lat}.${Math.round(w * 2)}.${Math.round(tilt * 10)}.${flat}` };
+}
+
+// Gears and suns: toothed wheels with a hole, and discs with detached rays or dots.
+function gear(R) {
+  const kind = pick(R, ['gear', 'gear', 'sun', 'dotsun', 'flower']), n = pick(R, [6, 8, 10, 12, 16]), parts = [];
+  if (kind === 'gear') { const ro = 44, ri = 34 + R() * 4, tw = 0.35 + R() * 0.25, pts = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, s = (Math.PI * 2) / n; pts.push(vec([50, 50], a - s * tw / 2 - s * 0.08, ri), vec([50, 50], a - s * tw / 2, ro), vec([50, 50], a + s * tw / 2, ro), vec([50, 50], a + s * tw / 2 + s * 0.08, ri)); }
+    parts.push(poly(pts)); if (R() < 0.8) parts.push(hole([50, 50], 10 + R() * 12)); }
+  if (kind === 'sun') { const core = 18 + R() * 8, gap = 3 + R() * 3, w = 2 + R() * 3; parts.push(circle([50, 50], core)); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 - Math.PI / 2; parts.push(bar(vec([50, 50], a, core + gap), vec([50, 50], a, 44), w)); } }
+  if (kind === 'dotsun') { const core = 16 + R() * 10; parts.push(circle([50, 50], core)); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; parts.push(circle(vec([50, 50], a, 38), Math.min(6, 120 / n / 2.4))); } }
+  if (kind === 'flower') { const core = 14 + R() * 6; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; parts.push(circle(vec([50, 50], a, 30), Math.min(14, 190 / n / 2))); } parts.push(circle([50, 50], 30)); if (R() < 0.5) parts.push(hole([50, 50], core)); }
+  return { d: parts.join(''), key: `${kind}.${n}.${parts.length}.${parts[0].length}` };
+}
+
+// Blobs: superformula shapes, clouds, puffy crosses and clovers, the soft side of Y2K.
+function blob(R) {
+  const kind = pick(R, ['super', 'super', 'super', 'super', 'super', 'super', 'cloud', 'puffy', 'clover']), parts = [];
+  let key;
+  if (kind === 'super') {
+    const m = pick(R, [3, 4, 5, 6, 7, 8, 10]), n1 = 1.5 + R() * 6, n2 = 1.2 + R() * 4, pts = [];
+    for (let i = 0; i < 96; i++) { const t = (i / 96) * Math.PI * 2, r = Math.pow(Math.pow(Math.abs(Math.cos((m * t) / 4)), n2) + Math.pow(Math.abs(Math.sin((m * t) / 4)), n2), -1 / n1); pts.push(vec([50, 50], t - Math.PI / 2, r)); }
+    const mx = Math.max(...pts.map((p) => Math.hypot(p[0] - 50, p[1] - 50))); const sc = pts.map((p) => [50 + (p[0] - 50) * 44 / mx, 50 + (p[1] - 50) * 44 / mx]);
+    const mn = Math.min(...sc.map((p) => Math.hypot(p[0] - 50, p[1] - 50)));
+    if (mn < 8 || mn / 44 > 0.86) return { d: '', key: '' };
+    parts.push(poly(sc)); if (R() < 0.25) parts.push(hole([50, 50], mn * 0.45));
+    key = `s${m}.${Math.round(n1)}.${Math.round(n2 * 1.5)}.${parts.length}`;
+  }
+  if (kind === 'cloud') { const n = 3 + Math.floor(R() * 3), base = 66, cs = []; for (let i = 0; i < n; i++) { const x = 18 + (64 * i) / (n - 1), r = 12 + R() * 10 + (i > 0 && i < n - 1 ? 6 : 0); cs.push([x, base - r * 0.6, r]); }
+    cs.forEach(([x, y, r]) => parts.push(circle([x, y], r))); parts.push(rrect(6, base - 14, 88, 22, 11)); key = 'c' + n + cs.map((c) => Math.round(c[2] / 9)).join(''); }
+  if (kind === 'puffy') { const t = 14 + R() * 8, r = t * (0.6 + R() * 0.4), d45 = R() < 0.4; const a = d45 ? Math.PI / 4 : 0;
+    if (!d45) { parts.push(rrect(50 - t, 6, t * 2, 88, r), rrect(6, 50 - t, 88, t * 2, r)); } else { [0, 1].forEach((k) => { const p = rot([[8, 50]], a + k * Math.PI / 2)[0], q = rot([[92, 50]], a + k * Math.PI / 2)[0]; parts.push(bar(p, q, t), circle(p, t), circle(q, t)); }); }
+    if (R() < 0.4) parts.push(hole([50, 50], t * 0.5)); key = `p${Math.round(t / 6)}.${Math.round(r / t * 2)}.${d45}.${parts.length}`; }
+  if (kind === 'clover') { const k = pick(R, [3, 4, 4, 5, 6]), rr2 = 15 + R() * 6, d = 22 + R() * 6; for (let i = 0; i < k; i++) parts.push(circle(vec([50, 50], (i / k) * Math.PI * 2 - Math.PI / 2, d), rr2)); parts.push(circle([50, 50], d * 0.8)); if (R() < 0.5) parts.push(hole([50, 50], 6)); key = `k${k}.${Math.round(rr2)}.${Math.round(d)}.${parts.length}`; }
+  return { d: parts.join(''), key };
+}
+
+// Frames: corner marks, brackets, crosshairs, reticles and boxed signs.
+function frame(R) {
+  const kind = pick(R, ['corners', 'brackets', 'cross', 'reticle', 'boxplus', 'boxdot', 'square']), t = 3 + R() * 4, parts = [], L = 16 + R() * 14;
+  if (kind === 'corners') { for (const [sx, sy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const x = sx ? 94 : 6, y = sy ? 94 : 6, dx = sx ? -1 : 1, dy = sy ? -1 : 1; parts.push(poly([[x, y], [x + dx * L, y], [x + dx * L, y + dy * t], [x + dx * t, y + dy * t], [x + dx * t, y + dy * L], [x, y + dy * L]])); } if (R() < 0.6) parts.push(R() < 0.5 ? circle([50, 50], 8 + R() * 8) : star4([50, 50], 14, 14, 0.15)); }
+  if (kind === 'brackets') { for (const s of [-1, 1]) { const x = s < 0 ? 10 : 90, dx = -s; parts.push(poly([[x, 6], [x + dx * L * 0.7, 6], [x + dx * L * 0.7, 6 + t], [x + dx * t, 6 + t], [x + dx * t, 94 - t], [x + dx * L * 0.7, 94 - t], [x + dx * L * 0.7, 94], [x, 94]])); } if (R() < 0.7) parts.push(pick(R, [circle([50, 50], 10), star4([50, 50], 16, 18, 0.12), rrect(40, 40, 20, 20, 3)])); }
+  if (kind === 'cross') { const g = 6 + R() * 10; for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; parts.push(bar(vec([50, 50], a, g), vec([50, 50], a, 46), t / 1.5)); } if (R() < 0.6) parts.push(circle([50, 50], Math.min(g * 0.6, 5))); }
+  if (kind === 'reticle') { const r = 30 + R() * 8; parts.push(circle([50, 50], r), hole([50, 50], r - t)); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + (R() < 0.3 ? Math.PI / 4 : 0); parts.push(bar(vec([50, 50], a, r - 10), vec([50, 50], a, 46), t / 1.6)); } if (R() < 0.7) parts.push(circle([50, 50], 4)); }
+  if (kind === 'boxplus' || kind === 'boxdot' || kind === 'square') { const r = R() < 0.5 ? 0 : 8 + R() * 10; parts.push(rrect(6, 6, 88, 88, r), rrect(6 + t, 6 + t, 88 - t * 2, 88 - t * 2, Math.max(0, r - t), true));
+    if (kind === 'boxplus') { const s = 14 + R() * 10; parts.push(rrect(50 - t / 2, 50 - s, t, s * 2, 0), rrect(50 - s, 50 - t / 2, s * 2, t, 0)); }
+    if (kind === 'boxdot') parts.push(circle([50, 50], 8 + R() * 14)); if (kind === 'square') parts.push(rrect(30, 30, 40, 40, r ? 6 : 0)); }
+  return { d: parts.join(''), key: `${kind}.${Math.round(t)}.${Math.round(L)}.${parts.length}.${parts.at(-1).length}` };
+}
+
+// Bold arrows: thick straight, bent, double-headed, U-turn and stacked arrows in eight directions.
+function chunky(R) {
+  const kind = pick(R, ['straight', 'straight', 'bent', 'double', 'uturn', 'stack', 'curve']), dir = Math.floor(R() * (['double', 'uturn', 'bent', 'stack'].includes(kind) ? 4 : 8)) * (Math.PI / (['double', 'uturn', 'bent', 'stack'].includes(kind) ? 2 : 4)), t = 7 + R() * 7, hw = t * (2 + R() * 0.8), hl = 18 + R() * 10, parts = [];
+  const notch = R() < 0.5 ? 0.3 : 0;
+  const H = (tip, a) => { const back = vec(tip, a + Math.PI, hl), w = Math.max(hw, t * 1.7); return poly([tip, vec(back, a + Math.PI / 2, w), vec(tip, a + Math.PI, hl * (1 - notch)), vec(back, a - Math.PI / 2, w)]); };
+  if (kind === 'straight') { parts.push(bar([8, 50], [92 - hl * 0.8, 50], t), H([94, 50], 0)); }
+  if (kind === 'double') { parts.push(bar([6 + hl * 0.8, 50], [94 - hl * 0.8, 50], t), H([94, 50], 0), H([6, 50], Math.PI)); }
+  if (kind === 'bent') { parts.push(poly([[14, 10], [14 + t * 2, 10], [14 + t * 2, 62 - t], [90 - hl * 0.8, 62 - t], [90 - hl * 0.8, 62 + t], [14, 62 + t]]), H([92, 62], 0)); }
+  if (kind === 'uturn') { const r = 24, c = [60, 50], x0 = 10 + hl;
+    parts.push(bar([22, 50 - r], [60, 50 - r], t), bar([x0 - 2, 50 + r], [60, 50 + r], t), poly([...arcPts(c, r + t, -Math.PI / 2, Math.PI / 2, 20), ...arcPts(c, r - t, Math.PI / 2, -Math.PI / 2, 20)]), H([8, 50 + r], Math.PI)); }
+  if (kind === 'stack') { const n = 2 + Math.floor(R() * 2); for (let k = 0; k < n; k++) { const x = 20 + k * (60 / n); parts.push(poly([[x, 14], [x + 24, 50], [x, 86], [x + 12, 86], [x + 36, 50], [x + 12, 14]].map(([a, b]) => [a + (k ? 0 : 0), b]))); } }
+  if (kind === 'curve') { const pts = []; for (let j = 0; j <= 24; j++) { const s = j / 24; pts.push([10 + 70 * s, 70 - 44 * Math.sin(s * Math.PI * 0.75)]); } const end = pts.at(-1), a = ang(end, pts.at(-3)); parts.push(band(pts.slice(0, -2), t * 0.8, false), H(vec(end, a, hl * 0.6), a)); }
+  return { d: rotPath(parts.join(''), dir), key: `${kind}.${Math.round(dir * 10)}.${Math.round(t / 3)}.${Math.round(hl / 6)}.${notch}` };
+}
+// rotate a path that only uses M, L, C, Q, A and Z around the centre
+function rotPath(d, a) {
+  if (!a) return d;
+  const tk = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g); let out = '', i = 0; const N = { M: 2, L: 2, C: 6, Q: 4, A: 7, Z: 0 };
+  while (i < tk.length) { const c = tk[i++]; out += c; const n = N[c]; if (n === undefined) throw new Error('rotPath ' + c); if (!n) continue;
+    while (i < tk.length && !/[A-Za-z]/.test(tk[i])) { const v = tk.slice(i, i + n).map(Number); i += n;
+      if (c === 'A') { const [x, y] = rot([[v[5], v[6]]], a)[0]; out += [f(v[0]), f(v[1]), deg(v[2] * Math.PI / 180 + a), v[3], v[4], f(x), f(y)].join(' ') + ' '; }
+      else { const q = []; for (let k = 0; k < n; k += 2) q.push(...rot([[v[k], v[k + 1]]], a)[0]); out += q.map(f).join(' ') + ' '; } } out = out.trimEnd(); }
+  return out;
+}
+
+// Waves: thick sine waves, zigzags and stacks of them.
+function wave(R) {
+  const kind = pick(R, ['sine', 'sine', 'zig', 'stack', 'stackzig']), per = 1 + Math.floor(R() * 3); let amp = Math.min(8 + R() * 16, 26 / per + 3); const t = 3 + R() * 5, parts = [];
+  const line = (y0, zig) => { const pts = [], N = zig ? per * 2 : 40 * per; for (let j = 0; j <= N; j++) { const s = j / N, x = 10 + 80 * s; pts.push([x, y0 + (zig ? (j % 2 ? -amp : amp) : amp * Math.sin(s * per * Math.PI * 2))]); } return band(pts, t, false); };
+  if (kind === 'sine') parts.push(line(50, false)); if (kind === 'zig') parts.push(line(50, true));
+  if (kind.startsWith('stack')) { const n = 2 + Math.floor(R() * 2), gap = 22; amp = Math.min(amp, gap / 2 - t - 1); for (let k = 0; k < n; k++) parts.push(line(50 + (k - (n - 1) / 2) * gap, kind === 'stackzig')); }
+  return { d: rotPath(parts.join(''), R() < 0.3 ? Math.PI / 2 : 0), key: `${kind}.${per}.${Math.round(amp / 4)}.${Math.round(t / 2)}.${parts.length}` };
+}
+
+// Nature: lightning bolts, leaves and fern sprigs.
+function nature(R) {
+  const kind = pick(R, ['bolt', 'bolt', 'leaf', 'fern', 'sprout']), parts = [];
+  if (kind === 'bolt') { const w = 10 + R() * 10, k = R() * 10; parts.push(poly([[58 + k * 0.3, 4], [26, 56], [48 - w * 0.2, 56], [40 - k * 0.3, 96], [76, 40], [52 + w * 0.2, 40], [70 + k * 0.4, 4]])); }
+  const leaf = (base, a, L, fat) => { const tip = vec(base, a, L), mid = vec(base, a, L / 2), side = a + Math.PI / 2; return `M${P(base)}Q${P(vec(mid, side, L * fat))} ${P(tip)}Q${P(vec(mid, side + Math.PI, L * fat))} ${P(base)}Z`; };
+  if (kind === 'leaf') { const fat = 0.3 + R() * 0.3; parts.push(leaf([20, 84], -Math.PI / 4, 92, fat)); if (R() < 0.6) parts.push(bar([12, 92], [32, 72], 2)); }
+  if (kind === 'fern' || kind === 'sprout') { const n = kind === 'fern' ? 4 + Math.floor(R() * 3) : 2, L = kind === 'fern' ? 22 + R() * 6 : 30, fat = 0.25 + R() * 0.2, sp = R() * 0.4;
+    parts.push(bar([50, 96], [50, kind === 'fern' ? 10 : 40], 2.2)); for (let i = 0; i < n; i++) { const y = 88 - (i * 70) / n, l = L * (1 - i / (n * 1.6)); parts.push(leaf([50, y], -Math.PI / 2 - 0.9 - sp, l, fat), leaf([50, y], -Math.PI / 2 + 0.9 + sp, l, fat)); }
+    parts.push(leaf([50, kind === 'fern' ? 14 : 44], -Math.PI / 2, kind === 'fern' ? 14 : 28, fat)); }
+  return { d: parts.join(''), key: `${kind}.${parts.length}.${parts[parts.length - 1].length}` };
+}
+
+// Badges: a solid disc, square or squircle with a sign cut out of it.
+function badge(R) {
+  const base = pick(R, ['circle', 'square', 'round', 'pill', 'hex']), cut = pick(R, ['star', 'plus', 'dot', 'x', 'grid', 'ring', 'arrow', 'eye']), parts = [];
+  if (base === 'circle') parts.push(circle([50, 50], 44)); if (base === 'square') parts.push(rrect(6, 6, 88, 88, 4)); if (base === 'round') parts.push(rrect(6, 6, 88, 88, 24)); if (base === 'pill') parts.push(rrect(6, 24, 88, 52, 26));
+  if (base === 'hex') parts.push(poly(Array.from({ length: 6 }, (_, i) => vec([50, 50], (i / 6) * Math.PI * 2 + Math.PI / 6, 46))));
+  const s = base === 'pill' ? 16 : 24;
+  if (cut === 'star') parts.push(star4([50, 50], s, s, 0.12, true));
+  if (cut === 'plus') { const w = 6; parts.push(polyCCW([[50 - w, 50 - s], [50 + w, 50 - s], [50 + w, 50 - w], [50 + s, 50 - w], [50 + s, 50 + w], [50 + w, 50 + w], [50 + w, 50 + s], [50 - w, 50 + s], [50 - w, 50 + w], [50 - s, 50 + w], [50 - s, 50 - w], [50 - w, 50 - w]])); }
+  if (cut === 'x') { const w = 5, pts = rot([[50 - w, 50 - s], [50 + w, 50 - s], [50 + w, 50 - w], [50 + s, 50 - w], [50 + s, 50 + w], [50 + w, 50 + w], [50 + w, 50 + s], [50 - w, 50 + s], [50 - w, 50 + w], [50 - s, 50 + w], [50 - s, 50 - w], [50 - w, 50 - w]], Math.PI / 4); parts.push(polyCCW(pts)); }
+  if (cut === 'dot') parts.push(hole([50, 50], s * 0.6));
+  if (cut === 'ring') { parts.push(hole([50, 50], s * 0.8), circle([50, 50], s * 0.45)); }
+  if (cut === 'grid') { const g = s * 0.42; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.push(rrect(50 + x * g - g * 0.8 + (x > 0 ? 0 : 0), 50 + y * g - g * 0.8, g * 1.6 - 2, g * 1.6 - 2, 2, true).replace(/^/, '')); }
+  if (cut === 'arrow') parts.push(polyCCW([[50 - s, 50 - 5], [50 + s * 0.2, 50 - 5], [50 + s * 0.2, 50 - s * 0.6], [50 + s, 50], [50 + s * 0.2, 50 + s * 0.6], [50 + s * 0.2, 50 + 5], [50 - s, 50 + 5]]));
+  if (cut === 'eye') { parts.push(ell([50, 50], s, s * 0.55, 0, true), circle([50, 50], s * 0.35)); }
+  return { d: parts.join(''), key: `${base}.${cut}` };
+}
+
 const PLAN = [
   ['grid', 85, (R) => lattice(R, 3, 30, 13.5, { loops: 0.3 })],
   ['dense', 35, (R) => lattice(R, 4, 22.5, 10, { loops: 0.2 })],
@@ -438,6 +623,16 @@ const PLAN = [
   ['steps', 28, steps],
   ['loop', 45, loop],
   ['glyph', 20, glyph],
+  ['twinkle', 60, twinkle],
+  ['swoosh', 45, swoosh],
+  ['globe', 30, globe],
+  ['gear', 40, gear],
+  ['blob', 98, blob],
+  ['frame', 41, frame],
+  ['chunky', 40, chunky],
+  ['wave', 35, wave],
+  ['nature', 25, nature],
+  ['badge', 40, badge],
 ];
 
 function build() {

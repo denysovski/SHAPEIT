@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="assets/og.png" alt="SHAPEIT, 850 free shapes" width="100%">
+<img src="assets/og.png" alt="SHAPEIT, 1300 free shapes" width="100%">
 
 # SHAPEIT
 
-**850 original shapes for the web. Recolour, copy, download, embed.**
+**1300 original shapes for the web. Recolour, copy, download, embed.**
 
 [**Open the library →**](https://denysovski.github.io/SHAPEIT/)
 
-![shapes](https://img.shields.io/badge/shapes-850-b8ee43?style=flat-square&labelColor=0e0e10)
-![categories](https://img.shields.io/badge/categories-25-f2f1ee?style=flat-square&labelColor=0e0e10)
+![shapes](https://img.shields.io/badge/shapes-1300-b8ee43?style=flat-square&labelColor=0e0e10)
+![categories](https://img.shields.io/badge/categories-35-f2f1ee?style=flat-square&labelColor=0e0e10)
 ![licence](https://img.shields.io/badge/shapes-CC0-f2f1ee?style=flat-square&labelColor=0e0e10)
 ![dependencies](https://img.shields.io/badge/dependencies-0-f2f1ee?style=flat-square&labelColor=0e0e10)
 
@@ -19,11 +19,11 @@
 
 ## What is inside
 
-Liquid nodes, flowers, petals, sparks, asterisks, sunbursts, swirls, loops, crosses, targets, planets, halftone dots, honeycombs, polygons, split circles, stripes, lenses, steps, cubes, blocks, arrows, geometric marks and HUD glyphs. Every shape is a single SVG path, made for SHAPEIT and free to use anywhere.
+Liquid nodes, flowers, petals, sparkles, twinkles, asterisks, sunbursts, swirls, swooshes, loops, globes, gears, blobs, clouds, frames, waves, badges, crosses, targets, planets, halftone dots, honeycombs, polygons, split circles, stripes, lenses, steps, cubes, blocks, arrows, geometric marks and HUD glyphs. Every shape is a single SVG path, made for SHAPEIT and free to use anywhere.
 
 ## Features
 
-- **850 shapes** in 25 categories, with search and filters
+- **1300 shapes** in 35 categories, with search and filters
 - **Colour menu**: 16 colours, or a gradient editor like BrandIt: linear or radial, up to 8 draggable stops, angle, centre and size, 16 presets
 - **Padding and background**: transparent, coal, white, lime or any colour, with rounded corners
 - **Copy** the SVG from any tile, or copy a PNG
