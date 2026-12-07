@@ -7,3 +7,4 @@
 - Every shape is a single SVG path in a 0 0 100 100 box. The data lives in https://denysovski.github.io/SHAPEIT/assets/shapes.js.
 - Export: copy SVG, copy PNG, download SVG, PNG or JPG from 64 to 4096 px or a custom size; embed as inline SVG, img tag, CSS background or a React component.
 - Source: https://github.com/denysovski/SHAPEIT
+- Licence: https://denysovski.github.io/SHAPEIT/license/

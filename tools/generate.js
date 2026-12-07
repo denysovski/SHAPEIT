@@ -237,7 +237,7 @@ function swirl(R) {
   const blades = [];
   for (let i = 0; i < k; i++) {
     const a0 = (i / k) * Math.PI * 2, left = [], right = [];
-    for (let j = 0; j <= 16; j++) { const t = j / 16, r = r0 + (44 - r0) * t, a = a0 + twist * t, half = (Math.PI / k) * W * (dir ? 1 - t * 0.7 : 0.3 + t * 0.9); left.push(vec([50, 50], a - half, r)); right.push(vec([50, 50], a + half, r)); }
+    for (let j = 0; j <= 12; j++) { const t = j / 12, r = r0 + (44 - r0) * t, a = a0 + twist * t, half = (Math.PI / k) * W * (dir ? 1 - t * 0.7 : 0.3 + t * 0.9); left.push(vec([50, 50], a - half, r)); right.push(vec([50, 50], a + half, r)); }
     blades.push(poly([...left, ...right.reverse()]));
   }
   return { d: blades.join(''), key: `w${k}.${Math.round(twist * 10)}.${Math.round(W * 20)}.${r0}.${dir}` };
@@ -247,8 +247,8 @@ function swirl(R) {
 function petal(R) {
   const k = pick(R, [4, 5, 6, 6, 8, 10, 12]), len = 20 + R() * 6, fat = 0.35 + R() * 0.4, rot = R() < 0.5 ? 0 : Math.PI / k, two = R() < 0.25, holeR = R() < 0.35 ? 5 + R() * 5 : 0;
   const parts = [];
-  for (let i = 0; i < k; i++) { const a = rot + (i / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len), len, len * fat, a, 26))); }
-  if (two) for (let i = 0; i < k; i++) { const a = rot + ((i + 0.5) / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len * 0.62), len * 0.62, len * 0.62 * fat, a, 22))); }
+  for (let i = 0; i < k; i++) { const a = rot + (i / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len), len, len * fat, a, 20))); }
+  if (two) for (let i = 0; i < k; i++) { const a = rot + ((i + 0.5) / k) * Math.PI * 2 - Math.PI / 2; parts.push(poly(ellipsePts(vec([50, 50], a, len * 0.62), len * 0.62, len * 0.62 * fat, a, 16))); }
   let d = parts.join('');
   if (!holeR) d = circle([50, 50], len * 0.55) + d;
   return { d, key: `p${k}.${Math.round(len)}.${Math.round(fat * 20)}.${two}.${Math.round(rot * 10)}.${holeR > 0}` };
@@ -280,7 +280,7 @@ function target(R) {
 // Planets: a ball with a tilted ring, or an atom with crossing orbits.
 function planet(R) {
   const atom = R() < 0.4, tilt = (R() < 0.5 ? -1 : 1) * (0.2 + R() * 0.5), rx = 46, ry = 9 + R() * 9, th = 3 + R() * 3;
-  const ring = (rot) => poly(ellipsePts([50, 50], rx, ry, rot, 64)) + rev(ellipsePts([50, 50], rx - th, Math.max(1, ry - th), rot, 64).reverse());
+  const ring = (rot) => poly(ellipsePts([50, 50], rx, ry, rot, 40)) + rev(ellipsePts([50, 50], rx - th, Math.max(1, ry - th), rot, 40).reverse());
   let d;
   if (atom) { const k = pick(R, [2, 3, 3, 4]); d = Array.from({ length: k }, (_, i) => ring(tilt + (i / k) * Math.PI)).join('') + circle([50, 50], 6 + R() * 5); }
   else d = circle([50, 50], 22 + R() * 8) + ring(tilt) + (R() < 0.4 ? circle([84, 20], 4 + R() * 3) : '');
@@ -305,7 +305,8 @@ function band(pts, w, closed) {
   const seg = 10, last = closed ? n : n - 1;
   for (let i = 0; i < last; i += seg - 1) {
     const L = [], Rr = [];
-    for (let j = i; j <= Math.min(i + seg, closed ? i + seg : n - 1); j++) { const k = j % n, p = pts[k], nn = closed || (k > 0 && k < n - 1) ? norm(k) : (() => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; return [Math.cos(t) * w, Math.sin(t) * w]; })(); L.push([p[0] + nn[0], p[1] + nn[1]]); Rr.push([p[0] - nn[0], p[1] - nn[1]]); }
+    // closed loops: each piece reaches three points into its neighbours, so the joins sit inside the band
+    for (let j = closed ? i - 3 : i; j <= Math.min(i + seg + (closed ? 3 : 0), closed ? i + seg + 3 : n - 1); j++) { const jj = ((j % n) + n) % n; const k = jj, p = pts[k], nn = closed || (k > 0 && k < n - 1) ? norm(k) : (() => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; return [Math.cos(t) * w, Math.sin(t) * w]; })(); L.push([p[0] + nn[0], p[1] + nn[1]]); Rr.push([p[0] - nn[0], p[1] - nn[1]]); }
     out.push(poly([...L, ...Rr.reverse()]));
   }
   if (!closed) out.push(circle(pts[0], w), circle(pts[n - 1], w));
@@ -314,9 +315,9 @@ function band(pts, w, closed) {
 
 // Loops: rose curves, lissajous figures, infinity signs and trefoils drawn as thick bands.
 function loop(R) {
-  const kind = pick(R, ['rose', 'rose', 'liss', 'inf', 'tref', 'spiro']), w = 2.6 + R() * 3.2, N = 110, pts = [];
+  const kind = pick(R, ['rose', 'rose', 'liss', 'inf', 'tref']), w = 3 + R() * 3, N = 150, pts = [];
   let key;
-  if (kind === 'rose') { const k = pick(R, [2, 3, 4, 5, 6, 7]), m = R() < 0.4 ? 0.35 + R() * 0.4 : 0; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 40 * (m + (1 - m) * Math.abs(Math.cos((k * t) / (k % 2 ? 1 : 2) ))); pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } key = `r${k}.${Math.round(m * 10)}`; }
+  if (kind === 'rose') { const k = pick(R, [2, 3, 4, 5, 6, 7]), m = 0; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 40 * (m + (1 - m) * Math.abs(Math.cos((k * t) / (k % 2 ? 1 : 2) ))); pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } key = `r${k}.${Math.round(m * 10)}`; }
   if (kind === 'liss') { const a = pick(R, [1, 2, 3]), b = pick(R, [2, 3, 4, 5]), ph = pick(R, [0, 0.25, 0.5]) * Math.PI; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; pts.push([50 + 40 * Math.sin(a * t + ph), 50 + 40 * Math.sin(b * t)]); } key = `l${a}${b}${ph}`; }
   if (kind === 'inf') { const sq = 0.5 + R() * 0.5, rot = pick(R, [0, Math.PI / 4, Math.PI / 2]); for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, x = 42 * Math.cos(t) / (1 + Math.sin(t) ** 2), y = 42 * sq * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) ** 2) * 1.6; pts.push([50 + x * Math.cos(rot) - y * Math.sin(rot), 50 + x * Math.sin(rot) + y * Math.cos(rot)]); } key = `i${Math.round(sq * 10)}${rot}`; }
   if (kind === 'tref') { const k = pick(R, [2, 3, 4, 5]), d = 0.35 + R() * 0.3; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 26 + 16 * Math.cos(k * t) * d * 2.2; pts.push([50 + r * Math.cos(t * (k === 2 ? 1 : 1)) , 50 + r * Math.sin(t)]); } key = `t${k}.${Math.round(d * 10)}`; }
@@ -399,7 +400,8 @@ function lens(R) {
 // Steps: stacked pills and bars, stairs and equaliser bars.
 function steps(R) {
   const n = pick(R, [3, 4, 5, 6]), kind = pick(R, ['stair', 'eq', 'pills', 'fan']), round = R() < 0.6, gap = 2 + R() * 3, H = (88 - gap * (n - 1)) / n, parts = [], hs = Array.from({ length: n }, () => 0.25 + R() * 0.75);
-  const rr = (x, y, w, h) => { const r = round ? Math.min(w, h) / 2 : 0; if (!r) return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); const pts = [...arcPts([x + w - r, y + r], r, -Math.PI / 2, 0, 6), ...arcPts([x + w - r, y + h - r], r, 0, Math.PI / 2, 6), ...arcPts([x + r, y + h - r], r, Math.PI / 2, Math.PI, 6), ...arcPts([x + r, y + r], r, Math.PI, Math.PI * 1.5, 6)]; return poly(pts); };
+  const rr = (x, y, w, h) => { const r = round ? Math.min(w, h) / 2 : 0; if (!r) return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); // true arcs, drawn clockwise
+    return `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`; };
   for (let i = 0; i < n; i++) {
     const p = 6 + i * (H + gap);
     if (kind === 'stair') parts.push(rr(6, p, 88 * ((i + 1) / n), H));

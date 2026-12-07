@@ -268,3 +268,15 @@ html.lenis, html.lenis body { height: auto; }
 .lenis [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
 .lenis.lenis-autoToggle { transition-property: overflow; transition-duration: 1ms; transition-behavior: allow-discrete; }
+
+/* licence page and small fixes */
+.top-nav a[aria-current="page"] { color: var(--ink); }
+.lead a, .lic-cols a, .how a { color: var(--lime); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.lic-hero h1 { font-size: clamp(44px, 8vw, 120px); }
+.license + .license { border-top: 1px solid var(--line); }
+code { font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; word-break: break-word; }
+.dd-btn b { display: inline-block; min-width: 3.4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.swatches { gap: 10px; }
+[data-solid] { display: grid; gap: 12px; }
+[data-solid] .pickers { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }

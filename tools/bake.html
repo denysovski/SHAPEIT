@@ -3,7 +3,7 @@
 import { SHAPES, CATS } from './generate.js';
 const N = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, A: 7, Z: 0 };
 const r = (v) => Math.round(v * 10) / 10;
-function transform(d, s, tx, ty) {
+function transform(d, s, tx, ty, r = (v) => Math.round(v * 1e5) / 1e5) {
   const t = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g); let out = '', i = 0;
   while (i < t.length) {
     const c = t[i++]; out += c; const n = N[c]; if (n === undefined) throw new Error('cmd ' + c);
@@ -20,10 +20,64 @@ function transform(d, s, tx, ty) {
   return out;
 }
 const p = document.getElementById('p'), BOX = 88;
+// Polylines that trace curves (arcs, ellipses, loops) become smooth cubic curves; real corners stay sharp.
+const q = (v) => String(Math.round(v * 1000) / 1000);
+function smooth(d) {
+  return d.replace(/M[^MZ]*Z/g, (sub) => {
+    if (/[CQAHV]/.test(sub)) return sub;
+    let n = sub.slice(1, -1).split('L').map((pt) => pt.trim().replace(/(\d)-/g, '$1 -').split(/[ ,]+/).map(Number));
+    if (n.length < 6 || n.some((pt) => pt.length !== 2 || pt.some(isNaN))) return sub;
+    const N2 = n.length, P = (i) => n[((i % N2) + N2) % N2], len = (i) => Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[1] - P(i)[1]);
+    const turn = (i) => { const a = P(i - 1), b = P(i), c = P(i + 1); let t = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])); return t > Math.PI ? 2 * Math.PI - t : t; };
+    // a vertex is part of a traced curve when it bends gently and its two edges are about the same length
+    const sm = n.map((_, i) => { const l0 = len(i - 1), l1 = len(i); return turn(i) < 0.7 && turn(i) > 0.004 && Math.max(l0, l1) / Math.max(1e-6, Math.min(l0, l1)) < 1.6; });
+    if (sm.filter(Boolean).length < 3) return sub;
+    { // a traced curve needs half the points once it is drawn with cubics: drop every other point inside a curve
+      const keep = n.map((_, i) => !(i % 2 === 1 && sm[i] && sm[(i - 1 + N2) % N2] && sm[(i + 1) % N2]));
+      const n2 = n.filter((_, i) => keep[i]), s2 = sm.filter((_, i) => keep[i]);
+      if (n2.length >= 4) { n = n2; sm.length = 0; sm.push(...s2); }
+    }
+    const M2 = n.length, Q2 = (i) => n[((i % M2) + M2) % M2];
+    let out = `M${q(n[0][0])} ${q(n[0][1])}`;
+    for (let i = 0; i < M2; i++) {
+      const a = Q2(i), b = Q2(i + 1), sa = sm[i], sb = sm[(i + 1) % M2];
+      if (!sa && !sb) { out += `L${q(b[0])} ${q(b[1])}`; continue; }
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const tan = (k) => { const pr = Q2(k - 1), nx = Q2(k + 1), dx = nx[0] - pr[0], dy = nx[1] - pr[1], m = Math.hypot(dx, dy) || 1; return [dx / m, dy / m]; };
+      const ta = sa ? tan(i) : dir, tb = sb ? tan(i + 1) : dir;
+      out += `C${q(a[0] + ta[0] * L / 3)} ${q(a[1] + ta[1] * L / 3)} ${q(b[0] - tb[0] * L / 3)} ${q(b[1] - tb[1] * L / 3)} ${q(b[0])} ${q(b[1])}`;
+    }
+    return out.replace(/ -/g, '-') + 'Z';
+  });
+}
+// Compact relative path: deltas between points already rounded to 0.01, so nothing drifts.
+function compact(d) {
+  const t = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g); let i = 0, cx = 0, cy = 0, sx = 0, sy = 0, out = '', prev = '';
+  const R2 = (v) => Math.round(v * 100) / 100;
+  const num = (v) => { v = Math.round(v * 100) / 100; let s = String(v); if (s.startsWith('0.')) s = s.slice(1); else if (s.startsWith('-0.')) s = '-' + s.slice(2); if (s === '-0') s = '0';
+    const sep = out && !/[a-z]$/i.test(out) && !s.startsWith('-') && !(s.startsWith('.') && /\.\d*$/.test(prev)) ? ' ' : ''; out += sep + s; prev = s; };
+  const cmd = (c) => { out += c; prev = c; };
+  while (i < t.length) {
+    const c = t[i++];
+    if (c === 'Z') { cmd('z'); cx = sx; cy = sy; continue; }
+    const n = { M: 2, L: 2, C: 6, Q: 4, A: 7, H: 1, V: 1 }[c]; let first = true;
+    while (i < t.length && !/[A-Za-z]/.test(t[i])) {
+      const a = t.slice(i, i + n).map(Number); i += n;
+      if (c === 'H') { a.splice(1, 0, cy); } if (c === 'V') { a.unshift(cx); }
+      const L = c === 'H' || c === 'V' ? 'l' : c.toLowerCase();
+      if (first || L !== 'l') cmd(c === 'M' && !first ? 'l' : L === 'm' && !first ? 'l' : L); first = false;
+      if (c === 'A') { [a[0], a[1], a[2]].forEach((v) => num(R2(v))); out += ' ' + a[3] + ' ' + a[4]; prev = '1'; const x = R2(a[5]), y = R2(a[6]); num(x - cx); num(y - cy); cx = x; cy = y; continue; }
+      const pts = c === 'H' || c === 'V' ? [a[0], a[1]] : a;
+      for (let k = 0; k < pts.length; k += 2) { const x = R2(pts[k]), y = R2(pts[k + 1]); num(R2(x - cx)); num(R2(y - cy)); if (k === pts.length - 2) { cx = x; cy = y; } }
+      if (c === 'M') { sx = cx; sy = cy; }
+    }
+  }
+  return out;
+}
 const shapes = SHAPES.map((sh) => {
-  let d = sh.d;
+  let d = smooth(sh.d);
   for (let k = 0; k < 4; k++) { p.setAttribute('d', d); const b = p.getBBox(), s = BOX / Math.max(b.width, b.height); d = transform(d, s, 50 - (b.x + b.width / 2) * s, 50 - (b.y + b.height / 2) * s); }
-  d = d.replace(/(^|[^\d])0\./g, '$1.').replace(/-0\./g, '-.');
+  d = compact(d);
   p.setAttribute('d', d); const c = p.getBBox();
   return { id: sh.id, name: sh.name, cat: sh.cat, d, check: [r(c.x), r(c.y), r(c.width), r(c.height)] };
 });

@@ -1,4 +1,4 @@
-import { SHAPES, CATS } from './shapes.js?v=7';
+import { SHAPES, CATS } from './shapes.js?v=8';
 import Lenis from './vendor/lenis.mjs?v=1';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -81,7 +81,7 @@ function svgFile(shape, px) {
   const sz = px ? ` width="${px}" height="${px}"` : '';
   const bg = S.bg === 'none' ? '' : `<rect x="${x}" y="${x}" width="${w}" height="${w}" rx="${(S.radius / 100) * w}" fill="${S.bg}"/>`;
   const defs = grad ? `<defs>${gradDef(id)}</defs>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${x} ${w} ${w}"${sz}>${defs}${bg}<path fill="${grad ? `url(#${id})` : S.c1}" d="${shape.d}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="${x} ${x} ${w} ${w}"${sz}>${defs}${bg}<path fill="${grad ? `url(#${id})` : S.c1}" d="${shape.d}"/></svg>`;
 }
 
 // a tile: shares one gradient defined once in the page

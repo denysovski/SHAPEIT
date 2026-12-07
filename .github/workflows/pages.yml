@@ -33,7 +33,7 @@ jobs:
           const seen = new Set();
           for (const s of SHAPES) {
             if (!CATS[s.cat]) throw new Error('unknown category ' + s.cat);
-            if (!/^[MLHVCQAZ0-9 .,-]+$/.test(s.d)) throw new Error('unexpected characters in shape ' + s.id);
+            if (!/^[MLHVCQAZmlhvcqaz0-9 .,-]+$/.test(s.d)) throw new Error('unexpected characters in shape ' + s.id);
             if (seen.has(s.d)) throw new Error('duplicate shape ' + s.id);
             seen.add(s.d);
           }
@@ -53,7 +53,7 @@ jobs:
       - name: Collect the site
         run: |
           mkdir _site
-          cp -r index.html 404.html robots.txt sitemap.xml llms.txt manifest.webmanifest LICENSE .well-known assets _site/
+          cp -r index.html license 404.html robots.txt sitemap.xml llms.txt manifest.webmanifest LICENSE .well-known assets _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
