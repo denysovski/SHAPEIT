@@ -166,18 +166,16 @@ function star(R) {
   const k = pick(R, [3, 4, 5, 6, 6, 8]), L = 42, w0 = 4 + R() * 6, w1 = w0 * (1.15 + R() * 0.55), rot = -Math.PI / 2 + (R() < 0.3 ? Math.PI / k : 0), round = R() < 0.7;
   const arms = [];
   for (let i = 0; i < k; i++) {
-    const a = rot + (i / k) * Math.PI * 2, n = a + Math.PI / 2, tip = vec([50, 50], a, L - (round ? w1 * 0.4 : 0));
-    const pts = [vec([50, 50], n, w0), vec(tip, n, w1)];
-    if (round) pts.push(...arcPts(tip, w1, n, n - Math.PI, 12).slice(1, -1).map((p, j, arr) => vec(tip, n - (Math.PI * (j + 1)) / (arr.length + 1), w1 * (0.55 + 0.45 * Math.abs(Math.cos((Math.PI * (j + 1)) / (arr.length + 1)))))));
-    pts.push(vec(tip, n + Math.PI, w1), vec([50, 50], n + Math.PI, w0));
-    arms.push(poly(pts));
+    const a = rot + (i / k) * Math.PI * 2, n = a + Math.PI / 2, tip = vec([50, 50], a, L - (round ? w1 : 0));
+    arms.push(poly([vec([50, 50], n, w0), vec(tip, n, w1), vec(tip, n + Math.PI, w1), vec([50, 50], n + Math.PI, w0)]));
+    if (round) arms.push(circle(tip, w1)); // a true half circle on the end, overlapping the arm
   }
   return { d: circle([50, 50], w0 * 1.4) + arms.join(''), key: `a${k}.${Math.round(w0)}.${Math.round(w1)}.${round}.${Math.round(rot * 10)}` };
 }
 
 // Arrows: chevron heads, double and triple, with or without a tail, in eight directions.
 function arrow(R) {
-  const kind = pick(R, ['dart', 'dart', 'chev', 'double', 'tail', 'triple', 'split']), dir = Math.floor(R() * 8) * (Math.PI / 4), notch = 0.25 + R() * 0.45, t = 7 + R() * 7;
+  const kind = pick(R, ['dart', 'dart', 'chev', 'double', 'tail', 'triple', 'split']), dir = ['chev', 'double', 'triple'].includes(kind) ? Math.floor(R() * 4) * (Math.PI / 2) : Math.floor(R() * 8) * (Math.PI / 4), notch = 0.25 + R() * 0.45, t = 7 + R() * 7;
   const rot = (pts) => pts.map(([x, y]) => { const dx = x - 50, dy = y - 50, c = Math.cos(dir), s2 = Math.sin(dir); return [50 + dx * c - dy * s2, 50 + dx * s2 + dy * c]; });
   const dart = (x0, x1, h) => rot([[x0, 50 - h], [x1, 50], [x0, 50 + h], [x0 + (x1 - x0) * notch, 50]]);
   const chev = (x0, x1, h) => rot([[x0, 50 - h], [x0 + t, 50 - h], [x1, 50], [x0 + t, 50 + h], [x0, 50 + h], [x1 - t, 50]]);
@@ -186,7 +184,7 @@ function arrow(R) {
   if (kind === 'chev') parts.push(chev(26, 76, 36));
   if (kind === 'double') parts.push(chev(14, 54, 32), chev(46, 86, 32));
   if (kind === 'triple') parts.push(chev(10, 40, 26), chev(36, 66, 26), chev(62, 92, 26));
-  if (kind === 'tail') parts.push(dart(44, 88, 30), rot([[12, 50 - t / 1.6], [56, 50 - t / 1.6], [56, 50 + t / 1.6], [12, 50 + t / 1.6]]));
+  if (kind === 'tail') { const e = 44 + 44 * notch + 3; parts.push(dart(44, 88, 30), rot([[12, 50 - t / 1.6], [e, 50 - t / 1.6], [e, 50 + t / 1.6], [12, 50 + t / 1.6]])); }
   if (kind === 'split') parts.push(rot([[14, 18], [86, 50], [14, 48]]), rot([[14, 52], [86, 50], [14, 82]]));
   return { d: parts.map(poly).join(''), key: `w${kind}.${Math.round(dir * 10)}.${Math.round(notch * 20)}.${Math.round(t)}` };
 }
@@ -313,16 +311,30 @@ function band(pts, w, closed) {
   return out.join('');
 }
 
+// Thick lines with real round joins and caps, merged into clean outlines (Clipper, tools/vendor/clipper.js).
+// Holes come out the other way round from outlines, so the nonzero fill keeps them open.
+function thick(lines, w, closed) {
+  const C = globalThis.ClipperLib, S = 100;
+  if (!C) throw new Error('ClipperLib is not loaded');
+  const co = new C.ClipperOffset(2, 0.08 * S), out = new C.Paths();
+  co.AddPaths(lines.map((pts) => pts.map(([x, y]) => ({ X: Math.round(x * S), Y: Math.round(y * S) }))), C.JoinType.jtRound, closed ? C.EndType.etClosedLine : C.EndType.etOpenRound);
+  co.Execute(out, w * S);
+  const area = (q) => q.reduce((a, p, i) => { const r = q[(i + 1) % q.length]; return a + p.X * r.Y - r.X * p.Y; }, 0);
+  const big = out.reduce((m, q) => (Math.abs(area(q)) > Math.abs(area(m)) ? q : m), out[0]);
+  const flip = area(big) < 0; // the largest outline must turn clockwise on screen, like every other part
+  return out.map((q) => { const pts = q.map((p) => [p.X / S, p.Y / S]); return 'M' + (flip ? pts.reverse() : pts).map(P).join('L') + 'Z'; }).join('');
+}
+
 // Loops: rose curves, lissajous figures, infinity signs and trefoils drawn as thick bands.
 function loop(R) {
   const kind = pick(R, ['rose', 'rose', 'liss', 'inf', 'tref']), w = 3 + R() * 3, N = 150, pts = [];
   let key;
-  if (kind === 'rose') { const k = pick(R, [2, 3, 4, 5, 6, 7]), m = 0; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 40 * (m + (1 - m) * Math.abs(Math.cos((k * t) / (k % 2 ? 1 : 2) ))); pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } key = `r${k}.${Math.round(m * 10)}`; }
-  if (kind === 'liss') { const a = pick(R, [1, 2, 3]), b = pick(R, [2, 3, 4, 5]), ph = pick(R, [0, 0.25, 0.5]) * Math.PI; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; pts.push([50 + 40 * Math.sin(a * t + ph), 50 + 40 * Math.sin(b * t)]); } key = `l${a}${b}${ph}`; }
+  if (kind === 'rose') { const k = pick(R, [2, 3, 4]), m = 0; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 40 * (m + (1 - m) * Math.abs(Math.cos((k * t) / (k % 2 ? 1 : 2) ))); pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } key = `r${k}.${Math.round(m * 10)}`; }
+  if (kind === 'liss') { const [a, b, ph] = pick(R, [[1, 2, 0], [2, 1, 0], [3, 2, 0], [2, 3, 0], [1, 3, 0.5], [3, 1, 0.5]]).map((v, i) => (i === 2 ? v * Math.PI : v)); for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; pts.push([50 + 40 * Math.sin(a * t + ph), 50 + 40 * Math.sin(b * t)]); } key = `l${a}${b}${ph}`; }
   if (kind === 'inf') { const sq = 0.5 + R() * 0.5, rot = pick(R, [0, Math.PI / 4, Math.PI / 2]); for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, x = 42 * Math.cos(t) / (1 + Math.sin(t) ** 2), y = 42 * sq * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) ** 2) * 1.6; pts.push([50 + x * Math.cos(rot) - y * Math.sin(rot), 50 + x * Math.sin(rot) + y * Math.cos(rot)]); } key = `i${Math.round(sq * 10)}${rot}`; }
   if (kind === 'tref') { const k = pick(R, [2, 3, 4, 5]), d = 0.35 + R() * 0.3; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, r = 26 + 16 * Math.cos(k * t) * d * 2.2; pts.push([50 + r * Math.cos(t * (k === 2 ? 1 : 1)) , 50 + r * Math.sin(t)]); } key = `t${k}.${Math.round(d * 10)}`; }
   if (kind === 'spiro') { const k = pick(R, [5, 6, 7, 8, 9]), h = 0.3 + R() * 0.5; for (let i = 0; i < N * 1.6; i++) { const t = (i / (N * 1.6)) * Math.PI * 2, x = (1 - h) * Math.cos(t) + h * Math.cos((k - 1) * t), y = (1 - h) * Math.sin(t) - h * Math.sin((k - 1) * t); pts.push([50 + 40 * x, 50 + 40 * y]); } key = `s${k}.${Math.round(h * 10)}`; }
-  return { d: band(pts, w, true), key: kind + key + Math.round(w) };
+  return { d: thick([pts], w, true), key: kind + key + Math.round(w) };
 }
 
 // Splits: a circle or square cut into slices with gaps, some slices shifted or missing.
@@ -465,7 +477,7 @@ function swoosh(R) {
   if (kind === 'ring' || kind === 'comet') {
     const rx = 46, ry = 14 + R() * 18, t = 3 + R() * 5, sh = (R() - 0.5) * 2 * Math.min(t, 6);
     parts.push(ell([50, 50], rx, ry, tilt), ell(vec([50, 50], tilt, sh * 0.6), rx - t * 1.4, Math.max(2, ry - t), tilt, true));
-    if (kind === 'comet') parts.push(star4(vec([50, 50], tilt, rx * 0.75), 12, 14, 0.12), circle(vec([50, 50], tilt + Math.PI, rx * 0.6), 4));
+    if (kind === 'comet') { const st = Math.min(9, (ry - t) * 0.7); parts.push(star4(vec([50, 50], tilt, rx * 0.45), st * 0.85, st, 0.12), circle(vec([50, 50], tilt + Math.PI, rx * 0.55), Math.min(4, st * 0.5))); }
   }
   if (kind === 'broken') {
     const rx = 46, ry = 16 + R() * 16, t = 3 + R() * 4, gaps = 1 + Math.floor(R() * 2), off = R() * Math.PI;
@@ -479,12 +491,15 @@ function swoosh(R) {
 
 // Globes: wireframe spheres made of rings, meridians and latitudes, sometimes tilted.
 function globe(R) {
-  const w = 1.6 + R() * 1.6, mer = Math.floor(R() * 4), lat = Math.floor(R() * 4), tilt = R() < 0.35 ? (R() - 0.5) * 0.9 : 0, flat = R() < 0.25 ? 0.55 : 1, parts = [];
-  parts.push(ell([50, 50], 44, 44 * flat, tilt), ell([50, 50], 44 - w * 2, 44 * flat - w * 2, tilt, true));
-  for (let i = 1; i <= mer; i++) { const rx = 44 * Math.cos((i / (mer + 1)) * Math.PI / 2); if (rx - w * 2 < 2) continue; parts.push(ell([50, 50], rx, 44 * flat, tilt), ell([50, 50], rx - w * 2, 44 * flat - w * 2, tilt, true)); }
-  if (mer > 0 || R() < 0.5) parts.push(bar(rot([[50, 50 - 44 * flat + 2]], tilt)[0], rot([[50, 50 + 44 * flat - 2]], tilt)[0], w));
-  for (let i = -lat; i <= lat; i++) { const yy = (i / (lat + 1)) * 44 * flat, half = 44 * Math.sqrt(Math.max(0, 1 - (yy / (44 * flat)) ** 2)) - 1; if (half < 6) continue; parts.push(bar(rot([[50 - half, 50 + yy]], tilt)[0], rot([[50 + half, 50 + yy]], tilt)[0], w)); }
-  return { d: parts.join(''), key: `${mer}.${lat}.${Math.round(w * 2)}.${Math.round(tilt * 10)}.${flat}` };
+  // thin lines only, and every latitude and the axis end on the inside of the rim, never past it
+  const w = 0.9 + R() * 0.7, mer = Math.floor(R() * 4), lat = Math.floor(R() * 4), tilt = R() < 0.35 ? (R() - 0.5) * 0.9 : 0, flat = R() < 0.25 ? 0.55 : 1, parts = [];
+  if (mer + lat < 2) return { d: '', key: '' };
+  const RX = 44, RY = 44 * flat, ix = RX - w * 2, iy = RY - w * 2;
+  parts.push(ell([50, 50], RX, RY, tilt), ell([50, 50], ix, iy, tilt, true));
+  for (let i = 1; i <= mer; i++) { const rx = RX * Math.cos((i / (mer + 1)) * Math.PI / 2); if (rx - w * 2 < 2) continue; parts.push(ell([50, 50], rx, RY, tilt), ell([50, 50], rx - w * 2, iy, tilt, true)); }
+  if (mer > 0) parts.push(bar(rot([[50, 50 - iy - w * .6]], tilt)[0], rot([[50, 50 + iy + w * .6]], tilt)[0], w));
+  for (let i = -lat; i <= lat; i++) { const yy = (i / (lat + 1)) * iy, half = ix * Math.sqrt(Math.max(0, 1 - (yy / iy) ** 2)) + w * .6; if (half < 6) continue; parts.push(bar(rot([[50 - half, 50 + yy]], tilt)[0], rot([[50 + half, 50 + yy]], tilt)[0], w)); }
+  return { d: parts.join(''), key: `${mer}.${lat}.${Math.round(w * 4)}.${Math.round(tilt * 10)}.${flat}` };
 }
 
 // Gears and suns: toothed wheels with a hole, and discs with detached rays or dots.
@@ -539,13 +554,14 @@ function chunky(R) {
   const kind = pick(R, ['straight', 'straight', 'bent', 'double', 'uturn', 'stack', 'curve']), dir = Math.floor(R() * (['double', 'uturn', 'bent', 'stack'].includes(kind) ? 4 : 8)) * (Math.PI / (['double', 'uturn', 'bent', 'stack'].includes(kind) ? 2 : 4)), t = 7 + R() * 7, hw = t * (2 + R() * 0.8), hl = 18 + R() * 10, parts = [];
   const notch = R() < 0.5 ? 0.3 : 0;
   const H = (tip, a) => { const back = vec(tip, a + Math.PI, hl), w = Math.max(hw, t * 1.7); return poly([tip, vec(back, a + Math.PI / 2, w), vec(tip, a + Math.PI, hl * (1 - notch)), vec(back, a - Math.PI / 2, w)]); };
-  if (kind === 'straight') { parts.push(bar([8, 50], [92 - hl * 0.8, 50], t), H([94, 50], 0)); }
-  if (kind === 'double') { parts.push(bar([6 + hl * 0.8, 50], [94 - hl * 0.8, 50], t), H([94, 50], 0), H([6, 50], Math.PI)); }
-  if (kind === 'bent') { parts.push(poly([[14, 10], [14 + t * 2, 10], [14 + t * 2, 62 - t], [90 - hl * 0.8, 62 - t], [90 - hl * 0.8, 62 + t], [14, 62 + t]]), H([92, 62], 0)); }
-  if (kind === 'uturn') { const r = 24, c = [60, 50], x0 = 10 + hl;
+  const into = (tip, dir) => tip + dir * (-hl * (1 - notch) + 2); // where a shaft must end: past the head's back or notch, inside the head
+  if (kind === 'straight') { parts.push(bar([8, 50], [into(94, 1), 50], t), H([94, 50], 0)); }
+  if (kind === 'double') { parts.push(bar([into(6, -1), 50], [into(94, 1), 50], t), H([94, 50], 0), H([6, 50], Math.PI)); }
+  if (kind === 'bent') { parts.push(poly([[14, 10], [14 + t * 2, 10], [14 + t * 2, 62 - t], [into(92, 1), 62 - t], [into(92, 1), 62 + t], [14, 62 + t]]), H([92, 62], 0)); }
+  if (kind === 'uturn') { const r = 24, c = [60, 50], x0 = into(8, -1) + 2;
     parts.push(bar([22, 50 - r], [60, 50 - r], t), bar([x0 - 2, 50 + r], [60, 50 + r], t), poly([...arcPts(c, r + t, -Math.PI / 2, Math.PI / 2, 20), ...arcPts(c, r - t, Math.PI / 2, -Math.PI / 2, 20)]), H([8, 50 + r], Math.PI)); }
   if (kind === 'stack') { const n = 2 + Math.floor(R() * 2); for (let k = 0; k < n; k++) { const x = 20 + k * (60 / n); parts.push(poly([[x, 14], [x + 24, 50], [x, 86], [x + 12, 86], [x + 36, 50], [x + 12, 14]].map(([a, b]) => [a + (k ? 0 : 0), b]))); } }
-  if (kind === 'curve') { const pts = []; for (let j = 0; j <= 24; j++) { const s = j / 24; pts.push([10 + 70 * s, 70 - 44 * Math.sin(s * Math.PI * 0.75)]); } const end = pts.at(-1), a = ang(end, pts.at(-3)); parts.push(band(pts.slice(0, -2), t * 0.8, false), H(vec(end, a, hl * 0.6), a)); }
+  if (kind === 'curve') { const pts = []; for (let j = 0; j <= 24; j++) { const s = j / 24; pts.push([10 + 70 * s, 70 - 44 * Math.sin(s * Math.PI * 0.75)]); } const end = pts.at(-1), a = ang(end, pts.at(-3)); parts.push(thick([pts.slice(0, -2)], t * 0.8, false), H(vec(end, a, hl * 0.6), a)); }
   return { d: rotPath(parts.join(''), dir), key: `${kind}.${Math.round(dir * 10)}.${Math.round(t / 3)}.${Math.round(hl / 6)}.${notch}` };
 }
 // rotate a path that only uses M, L, C, Q, A and Z around the centre
@@ -562,18 +578,18 @@ function rotPath(d, a) {
 // Waves: thick sine waves, zigzags and stacks of them.
 function wave(R) {
   const kind = pick(R, ['sine', 'sine', 'zig', 'stack', 'stackzig']), per = 1 + Math.floor(R() * 3); let amp = Math.min(8 + R() * 16, 26 / per + 3); const t = 3 + R() * 5, parts = [];
-  const line = (y0, zig) => { const pts = [], N = zig ? per * 2 : 40 * per; for (let j = 0; j <= N; j++) { const s = j / N, x = 10 + 80 * s; pts.push([x, y0 + (zig ? (j % 2 ? -amp : amp) : amp * Math.sin(s * per * Math.PI * 2))]); } return band(pts, t, false); };
+  const line = (y0, zig) => { const pts = [], N = zig ? per * 2 : 40 * per; for (let j = 0; j <= N; j++) { const s = j / N, x = 10 + 80 * s; pts.push([x, y0 + (zig ? (j % 2 ? -amp : amp) : amp * Math.sin(s * per * Math.PI * 2))]); } return pts; };
   if (kind === 'sine') parts.push(line(50, false)); if (kind === 'zig') parts.push(line(50, true));
   if (kind.startsWith('stack')) { const n = 2 + Math.floor(R() * 2), gap = 22; amp = Math.min(amp, gap / 2 - t - 1); for (let k = 0; k < n; k++) parts.push(line(50 + (k - (n - 1) / 2) * gap, kind === 'stackzig')); }
-  return { d: rotPath(parts.join(''), R() < 0.3 ? Math.PI / 2 : 0), key: `${kind}.${per}.${Math.round(amp / 4)}.${Math.round(t / 2)}.${parts.length}` };
+  return { d: rotPath(thick(parts, t, false), R() < 0.3 ? Math.PI / 2 : 0), key: `${kind}.${per}.${Math.round(amp / 4)}.${Math.round(t / 2)}.${parts.length}` };
 }
 
 // Nature: lightning bolts, leaves and fern sprigs.
 function nature(R) {
   const kind = pick(R, ['bolt', 'bolt', 'leaf', 'fern', 'sprout']), parts = [];
   if (kind === 'bolt') { const w = 10 + R() * 10, k = R() * 10; parts.push(poly([[58 + k * 0.3, 4], [26, 56], [48 - w * 0.2, 56], [40 - k * 0.3, 96], [76, 40], [52 + w * 0.2, 40], [70 + k * 0.4, 4]])); }
-  const leaf = (base, a, L, fat) => { const tip = vec(base, a, L), mid = vec(base, a, L / 2), side = a + Math.PI / 2; return `M${P(base)}Q${P(vec(mid, side, L * fat))} ${P(tip)}Q${P(vec(mid, side + Math.PI, L * fat))} ${P(base)}Z`; };
-  if (kind === 'leaf') { const fat = 0.3 + R() * 0.3; parts.push(leaf([20, 84], -Math.PI / 4, 92, fat)); if (R() < 0.6) parts.push(bar([12, 92], [32, 72], 2)); }
+  const leaf = (base, a, L, fat) => { const tip = vec(base, a, L), mid = vec(base, a, L / 2); let c1 = vec(mid, a + Math.PI / 2, L * fat), c2 = vec(mid, a - Math.PI / 2, L * fat); const ar = (base[0] * c1[1] - c1[0] * base[1]) + (c1[0] * tip[1] - tip[0] * c1[1]) + (tip[0] * c2[1] - c2[0] * tip[1]) + (c2[0] * base[1] - base[0] * c2[1]); if (ar < 0) [c1, c2] = [c2, c1]; return `M${P(base)}Q${P(c1)} ${P(tip)}Q${P(c2)} ${P(base)}Z`; };
+  if (kind === 'leaf') { const fat = 0.3 + R() * 0.3; parts.push(leaf([20, 84], -Math.PI / 4, 92, fat)); if (R() < 0.6) parts.push(bar([10, 94], [30, 74], 2)); }
   if (kind === 'fern' || kind === 'sprout') { const n = kind === 'fern' ? 4 + Math.floor(R() * 3) : 2, L = kind === 'fern' ? 22 + R() * 6 : 30, fat = 0.25 + R() * 0.2, sp = R() * 0.4;
     parts.push(bar([50, 96], [50, kind === 'fern' ? 10 : 40], 2.2)); for (let i = 0; i < n; i++) { const y = 88 - (i * 70) / n, l = L * (1 - i / (n * 1.6)); parts.push(leaf([50, y], -Math.PI / 2 - 0.9 - sp, l, fat), leaf([50, y], -Math.PI / 2 + 0.9 + sp, l, fat)); }
     parts.push(leaf([50, kind === 'fern' ? 14 : 44], -Math.PI / 2, kind === 'fern' ? 14 : 28, fat)); }
