@@ -41,13 +41,12 @@ jobs:
       - name: No placeholders
         run: "! grep -rniE 'lorem|example\\.com|TODO' index.html 404.html assets/app.js assets/app.css"
 
-  deploy:
+  # The site is packed in its own job and deployed in the next. A re-run of a failed deploy then reuses the same
+  # package (no second "github-pages" artifact), and the deploy only starts once the upload is fully registered.
+  build:
     if: github.event_name != 'pull_request'
     needs: check
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect the site
@@ -56,5 +55,13 @@ jobs:
           cp -r index.html license 404.html robots.txt sitemap.xml llms.txt manifest.webmanifest LICENSE .well-known assets _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
