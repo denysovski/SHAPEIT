@@ -131,10 +131,17 @@ $('[data-search]').addEventListener('input', (e) => { clearTimeout(qt); qt = set
 
 /* ---------- toolbar: dropdowns ---------- */
 let openDD = null;
-function closeDD(focus) { if (!openDD) return; const b = $('.dd-btn', openDD); b.setAttribute('aria-expanded', 'false'); $('.dd-panel', openDD).hidden = true; if (focus) b.focus(); openDD = null; }
+// Closing plays a short exit before the panel is hidden; opening again mid-exit simply cancels it, so fast clicks
+// never leave a panel stuck half-gone.
+function hidePanel(p) {
+  p.classList.add('is-closing');
+  const done = () => { clearTimeout(p._t); p.removeEventListener('animationend', done); if (p.classList.contains('is-closing')) { p.classList.remove('is-closing'); p.hidden = true; } };
+  p.addEventListener('animationend', done); p._t = setTimeout(done, 220); // reduced motion has no animation: still hide
+}
+function closeDD(focus) { if (!openDD) return; const b = $('.dd-btn', openDD); b.setAttribute('aria-expanded', 'false'); hidePanel($('.dd-panel', openDD)); if (focus) b.focus(); openDD = null; }
 $$('.dd').forEach((dd) => {
   const b = $('.dd-btn', dd), p = $('.dd-panel', dd);
-  b.addEventListener('click', () => { const was = openDD === dd; closeDD(); if (!was) { openDD = dd; b.setAttribute('aria-expanded', 'true'); p.hidden = false; } });
+  b.addEventListener('click', () => { const was = openDD === dd; closeDD(); if (!was) { openDD = dd; b.setAttribute('aria-expanded', 'true'); clearTimeout(p._t); p.classList.remove('is-closing'); p.hidden = false; } });
 });
 document.addEventListener('pointerdown', (e) => { if (openDD && !e.composedPath().includes(openDD)) closeDD(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openDD) closeDD(true); });
@@ -225,6 +232,7 @@ function syncUI() {
   for (const k of ['cx', 'cy', 'size']) { $(`[data-g${k}]`).value = g[k]; $(`[data-g${k}out]`).textContent = g[k] + '%'; }
   const key = JSON.stringify(g); $$('[data-gp]').forEach((b) => b.setAttribute('aria-pressed', JSON.stringify(fromPreset(GPRESETS[b.dataset.gp])) === key));
   $('[data-pad]').value = S.pad; $('[data-padout]').textContent = S.pad + '%'; $('[data-padout2]').textContent = S.pad + '%';
+  $$('[data-padset]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.padset === S.pad))); // the preset that matches shows as chosen
   $$('[data-bg]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bg === S.bg));
   $('[data-radius]').value = S.radius; $('[data-radiusout]').textContent = S.radius + '%';
   root.style.setProperty('--dotbg', grad ? cssGrad() : S.c1);

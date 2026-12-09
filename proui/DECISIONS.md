@@ -4,7 +4,7 @@ The request answered most of the intake. What was decided where it did not:
 
 - Kind and mode: a single page tool, mode "operate". One action: pick a shape, then copy or download it.
 - Style: MODERN SWISS on coal. Tokens from BrandIt dark (`#0e0e10`, `#17171a`, `#1d1d21`), lime `#b8ee43` as the only accent.
-- Type: Zalando Sans 500/600 for display, Host Grotesk 400/500 for the interface. Both OFL, self-hosted woff2.
+- Type: Host Grotesk throughout, 600 for display, 400/500 for the interface (owner's choice, 2026-12-09). OFL, self-hosted woff2.
 - Shapes: 1300 original shapes made by `tools/generate.js` from a fixed seed, centred and scaled by `tools/bake.py`. Nothing copied or traced from other libraries; the reference pages were used for mood only.
 - Licence: shapes CC0, code MIT.
 - Effects: level 1. Lenis smooth wheel scroll (mouse only), hero lines rise on load, tiles rise in reading order, skeleton tiles while a batch loads, the colour menu grows smoothly between Solid and Gradient, the sheet slides in. All off with reduced motion.

@@ -47,6 +47,6 @@ Then open `http://localhost:8765`. To change the shapes, edit `tools/generate.js
 
 ## Licence
 
-Shapes: [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Code: MIT. Fonts: Zalando Sans and Host Grotesk under the SIL Open Font License.
+Shapes: [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Code: MIT. Font: Host Grotesk under the SIL Open Font License.
 
 <sub>Made by <a href="https://github.com/denysovski">denysovski</a> · Built with <a href="https://github.com/denysovski/ProUI">ProUI</a></sub>

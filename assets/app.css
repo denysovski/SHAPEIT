@@ -1,12 +1,11 @@
-@font-face { font-family: 'Zalando Sans'; font-weight: 500; font-display: swap; src: url(fonts/zalando-sans-latin-500-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Zalando Sans'; font-weight: 600; font-display: swap; src: url(fonts/zalando-sans-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Host Grotesk'; font-weight: 400; font-display: swap; src: url(fonts/host-grotesk-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Host Grotesk'; font-weight: 500; font-display: swap; src: url(fonts/host-grotesk-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Host Grotesk'; font-weight: 600; font-display: swap; src: url(fonts/host-grotesk-latin-600-normal.woff2) format('woff2'); }
 
 :root {
   --bg: #0e0e10; --surface: #17171a; --soft: #1d1d21; --line: #2a2a2e; --line2: #38383d;
   --ink: #f2f1ee; --muted: #a3a19c; --dim: #8a8884; --field: #66666c; --lime: #b8ee43; --on-lime: #10130a;
-  --display: 'Zalando Sans', 'Host Grotesk', system-ui, sans-serif;
+  --display: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ui: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(.16, 1, .3, 1); --sheet: cubic-bezier(.32, .72, 0, 1);
   --r: 14px; --r-s: 10px; --gut: clamp(16px, 3vw, 40px);
@@ -40,7 +39,7 @@ button { cursor: pointer; }
 
 /* hero */
 .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: end; padding: clamp(32px, 8vw, 110px) var(--gut) clamp(28px, 5vw, 56px); border-bottom: 1px solid var(--line); }
-h1 { margin: 0; font: 600 clamp(44px, 9vw, 136px)/.92 var(--display); letter-spacing: -.035em; }
+h1 { margin: 0; font: 600 clamp(44px, 9vw, 136px)/.92 var(--display); letter-spacing: -.05em; }
 h1 .ln { display: block; overflow: hidden; padding-bottom: .04em; }
 h1 .ln > span { display: inline-block; }
 h1 em { font-style: normal; color: var(--lime); }
@@ -83,22 +82,36 @@ h1 em { font-style: normal; color: var(--lime); }
 .dd-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; transition: border-color .2s, background .2s, transform .15s var(--ease); white-space: nowrap; }
 .dd-btn:hover { border-color: var(--line2); }
 .dd-btn:active { transform: scale(.97); }
-.dd-btn[aria-expanded="true"] { border-color: var(--lime); }
+.dd-btn[aria-expanded="true"] { border-color: var(--lime); background: var(--soft); }
 .dd-btn b { font-weight: 500; color: var(--lime); }
-.dd-btn > svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .25s var(--ease); }
+.dd-btn > svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .35s var(--ease); }
 .dd-btn[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--dotbg, var(--ink)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
 .bgdot { background: var(--bgdot, repeating-conic-gradient(#3a3a3f 0 25%, #222226 0 50%) 0 0 / 8px 8px); }
-.dd-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; max-width: calc(100vw - 24px); padding: 14px; display: grid; gap: 12px; background: var(--soft); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); transform-origin: top right; animation: pop .22s var(--ease); z-index: 30; }
-@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+/* Menus: a crisp sheet of glass with a hairline edge. Opens with a short spring from the button's corner, its rows
+   following a beat apart; closes faster than it opens, so the page feels quick. */
+.dd-panel { position: absolute; right: 0; top: calc(100% + 10px); width: 280px; max-width: calc(100vw - 24px); padding: 16px; display: grid; gap: 14px;
+  background: rgb(26 26 30 / .9); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / .09); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 0 0 1px rgb(0 0 0 / .45), 0 22px 50px -18px rgb(0 0 0 / .9);
+  transform-origin: top right; animation: dd-in .32s var(--ease) both; z-index: 30; }
+.dd-panel > * { animation: dd-row .4s var(--ease) both; }
+.dd-panel > :nth-child(2) { animation-delay: .035s; } .dd-panel > :nth-child(3) { animation-delay: .07s; } .dd-panel > :nth-child(n + 4) { animation-delay: .1s; }
+.dd-panel.is-closing { animation: dd-out .15s cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+.dd-panel.is-closing > * { animation: none; }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
+@keyframes dd-row { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes dd-out { to { opacity: 0; transform: translateY(-6px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .dd-panel, .dd-panel > *, .dd-panel.is-closing { animation: none; } }
 .dd-panel { grid-template-columns: minmax(0, 1fr); }
 .dd-panel > *, .dd-panel .seg button, .range > * { min-width: 0; }
 .range input { width: 100%; }
 .seg button { white-space: nowrap; padding: 6px 4px; }
-.mini { margin: 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
-.seg { display: flex; gap: 4px; padding: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.mini { margin: 0 0 -2px; font-size: 11px; font-weight: 500; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+.seg { display: flex; gap: 4px; padding: 3px; background: rgb(0 0 0 / .35); border: 1px solid rgb(255 255 255 / .06); border-radius: 12px; }
 .seg.wrap { flex-wrap: wrap; }
-.seg button { flex: 1; border: 0; background: none; color: var(--muted); min-height: 34px; padding: 6px 10px; border-radius: 9px; font-size: 13px; transition: background .2s, color .2s; }
+.seg button { flex: 1; border: 0; background: none; color: var(--muted); min-height: 34px; padding: 6px 10px; border-radius: 9px; font-size: 13px; font-weight: 500; transition: background .2s, color .2s, transform .15s var(--ease); }
+.seg button:active { transform: scale(.96); }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
