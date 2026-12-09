@@ -39,10 +39,12 @@ button { cursor: pointer; }
 
 /* hero */
 .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: end; padding: clamp(32px, 8vw, 110px) var(--gut) clamp(28px, 5vw, 56px); border-bottom: 1px solid var(--line); }
-h1 { margin: 0; font: 600 clamp(44px, 9vw, 136px)/.92 var(--display); letter-spacing: -.05em; }
-h1 .ln { display: block; overflow: hidden; padding-bottom: .04em; }
+h1 { margin: 0; font: 600 clamp(40px, 7.4vw, 124px)/.92 var(--display); letter-spacing: -.05em; }
+/* the reveal mask leaves room for the full letters: descenders (y, g, p) below and tight tracking on the right (TY-28, TY-29) */
+h1 .ln { display: block; overflow: hidden; padding: 0 .08em .24em 0; margin: 0 -.08em -.24em 0; white-space: nowrap; }
 h1 .ln > span { display: inline-block; }
 h1 em { font-style: normal; color: var(--lime); }
+@media (max-width: 600px) { #h1 { font-size: 12.4vw; } } /* one line that fills a phone screen */
 .hero-side { display: grid; gap: 24px; max-width: 460px; }
 .lead { margin: 0; font-size: clamp(17px, 1.4vw, 19px); color: var(--muted); }
 .lead b { color: var(--ink); font-weight: 500; }
@@ -235,7 +237,7 @@ h2 { margin: 0; font: 600 clamp(32px, 5vw, 64px)/1 var(--display); letter-spacin
 h1 .ln > span { animation: lineup .9s var(--ease) both; }
 h1 .ln:nth-child(2) > span { animation-delay: .08s; }
 @keyframes fadeup { from { opacity: 0; transform: translateY(10px); } }
-@keyframes lineup { from { transform: translateY(105%); } }
+@keyframes lineup { from { transform: translateY(140%); } } /* fully below the mask and its padding */
 
 /* responsive: 13 per row from 1280 px down to 3 on small phones */
 @media (max-width: 1400px) { :root { --cols: 11; } }
